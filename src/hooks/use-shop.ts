@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+
+import { businessQuery, menuQuery, zonesQuery, type ShopData } from "@/lib/shop-queries";
 
 import { supabase } from "@/integrations/supabase/client";
 import { shopStateAt, type OpeningHours, type ShopState } from "@/lib/ordering";
@@ -41,4 +43,14 @@ export function useShopLiveUpdates(businessId: string) {
       void supabase.removeChannel(channel);
     };
   }, [businessId, queryClient]);
+}
+
+
+/** Loader data kept live: it refreshes when staff change the menu, zones or shop details. */
+export function useShopData(loaded: ShopData): ShopData {
+  const business = useQuery({ ...businessQuery, initialData: loaded.business }).data;
+  const menu = useQuery({ ...menuQuery(business.id), initialData: loaded.menu }).data;
+  const zones = useQuery({ ...zonesQuery(business.id), initialData: loaded.zones }).data;
+  useShopLiveUpdates(business.id);
+  return { business, menu, zones };
 }

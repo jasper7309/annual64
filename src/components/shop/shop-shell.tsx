@@ -69,12 +69,12 @@ export function WhatsAppButton({ business, raised = false }: { business: Busines
 
 export function PageHeader({ title, backTo = "/" }: { title: string; backTo?: "/" | "/cart" }) {
   return (
-    <header className="sticky top-0 z-20 bg-secondary text-secondary-foreground">
+    <header className="sticky top-0 z-20 border-b border-border bg-background text-foreground">
       <div className="mx-auto flex h-14 max-w-2xl items-center gap-2 px-3">
         <Link
           to={backTo}
           aria-label="Go back"
-          className="flex size-10 items-center justify-center rounded-full transition-colors hover:bg-secondary-foreground/15"
+          className="flex size-10 items-center justify-center rounded-full transition-colors hover:bg-accent"
         >
           <ArrowLeft className="size-5" aria-hidden="true" />
         </Link>

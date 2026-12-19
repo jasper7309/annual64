@@ -91,3 +91,14 @@ export const orderQuery = (trackingToken: string) =>
       return orderViewSchema.parse(data);
     },
   });
+
+/** Everything the customer pages need, fetched once in the route loader. */
+export async function loadShop(queryClient: import("@tanstack/react-query").QueryClient) {
+  const business = await queryClient.fetchQuery(businessQuery);
+  const [menu, zones] = await Promise.all([
+    queryClient.fetchQuery(menuQuery(business.id)),
+    queryClient.fetchQuery(zonesQuery(business.id)),
+  ]);
+  return { business, menu, zones };
+}
+export type ShopData = Awaited<ReturnType<typeof loadShop>>;

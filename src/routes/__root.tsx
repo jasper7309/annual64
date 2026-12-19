@@ -89,7 +89,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         content:
           "Order freshly cooked meals and bakes from ANNUAL 64 in Ibeju Lekki, Lagos. Pay on delivery.",
       },
-      { name: "theme-color", content: "#4a2e1f" },
+      { name: "theme-color", content: "#ffffff" },
       { property: "og:title", content: "ANNUAL 64 — Restaurant & Bakery, Ibeju Lekki" },
       {
         property: "og:description",

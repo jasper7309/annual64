@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useRouter } from "@tanstack/react-router";
 
 import { supabase } from "@/integrations/supabase/client";
 
@@ -17,23 +18,29 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [loading, setLoading] = useState(true);
   const queryClient = useQueryClient();
+  const router = useRouter();
 
   useEffect(() => {
-    const { data } = supabase.auth.onAuthStateChange((_event, next) => {
+    // The one auth listener for the app.
+    const { data } = supabase.auth.onAuthStateChange((event, next) => {
       setSession(next);
       setLoading(false);
+      if (event === "SIGNED_IN" || event === "SIGNED_OUT" || event === "USER_UPDATED") {
+        void router.invalidate();
+      }
     });
     void supabase.auth.getSession().then(({ data: current }) => {
       setSession(current.session);
       setLoading(false);
     });
     return () => data.subscription.unsubscribe();
-  }, []);
+  }, [router]);
 
   const signOut = useCallback(async () => {
-    await supabase.auth.signOut();
+    await queryClient.cancelQueries({ queryKey: ["admin"] });
     queryClient.removeQueries({ queryKey: ["admin"] });
     queryClient.removeQueries({ queryKey: ["staff-role"] });
+    await supabase.auth.signOut();
   }, [queryClient]);
 
   const value = useMemo(() => ({ session, loading, signOut }), [session, loading, signOut]);
