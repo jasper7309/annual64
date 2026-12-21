@@ -28,3 +28,12 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Project rules
+
+- Multi-business: every menu, zone, order and role row carries `business_id`; the served business is chosen by `BUSINESS_SLUG` in `src/config/business.ts`. Why: more Annual Enterprises businesses are added as rows, not schema changes.
+- Dish availability is `dishes.ready_until` (set to the next closing time by `set_dishes_ready`), not a boolean plus a nightly job. Why: dishes reset at closing time by themselves, with no scheduler to fail.
+- Customers never write tables directly: orders go through the `place_order` database function, which re-checks opening hours, readiness and prices; customers read an order only via `get_order(tracking_token)`. Why: anonymous callers must not set prices or read other orders.
+- Staff access comes from `user_roles` (per business), granted from `staff_invites` by email once the account's email is confirmed. Staff writes go straight to tables under RLS.
+- Pricing, opening-hours and validation rules live in `src/lib/ordering.ts` with tests in `src/test/ordering.test.ts`.
+- Dish photo bucket is private (workspace blocks public buckets); uploads store a long-lived signed URL in `dishes.photo_url`.

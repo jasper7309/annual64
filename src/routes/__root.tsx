@@ -142,7 +142,7 @@ function RootComponent() {
       <AuthProvider>
         <Outlet />
       </AuthProvider>
-      <Toaster position="top-center" richColors />
+      <Toaster position="bottom-center" richColors duration={2500} />
     </QueryClientProvider>
   );
 }

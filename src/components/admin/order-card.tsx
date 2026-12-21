@@ -52,9 +52,7 @@ export function OrderCard({ order, dishes }: { order: AdminOrder; dishes: Dish[]
   const busy = change.isPending;
 
   const setStatus = (status: OrderStatus) =>
-    change.mutate(() => supabase.from("orders").update({ status }).eq("id", order.id), {
-      onSuccess: () => toast.success(`Order #${order.order_number}: ${STATUS_LABEL[status]}`),
-    });
+    change.mutate(() => supabase.from("orders").update({ status }).eq("id", order.id));
 
   function saveRider() {
     const name = riderName.trim();
@@ -62,9 +60,7 @@ export function OrderCard({ order, dishes }: { order: AdminOrder; dishes: Dish[]
     if (name.length < 2 || name.length > 100) return void toast.error("Enter the rider's name.");
     const normalized = normalizeNigerianPhone(phone);
     if (!normalized) return void toast.error("Enter a valid phone number for the rider.");
-    change.mutate(() => supabase.from("orders").update({ rider_name: name, rider_phone: normalized }).eq("id", order.id), {
-      onSuccess: () => toast.success("Rider assigned"),
-    });
+    change.mutate(() => supabase.from("orders").update({ rider_name: name, rider_phone: normalized }).eq("id", order.id));
   }
 
   function addItem() {
@@ -139,9 +135,8 @@ export function OrderCard({ order, dishes }: { order: AdminOrder; dishes: Dish[]
                   onChange={(e) => {
                     const dish = dishes.find((d) => d.id === e.target.value);
                     if (!dish) return;
-                    change.mutate(
-                      () => supabase.from("order_items").update({ dish_id: dish.id, dish_name: dish.name, unit_price: dish.price }).eq("id", item.id),
-                      { onSuccess: () => toast.success(`Replaced with ${dish.name}`) },
+                    change.mutate(() =>
+                      supabase.from("order_items").update({ dish_id: dish.id, dish_name: dish.name, unit_price: dish.price }).eq("id", item.id),
                     );
                   }}
                   className={cn(fieldClass, "h-10 min-w-0 flex-1 text-sm")}
