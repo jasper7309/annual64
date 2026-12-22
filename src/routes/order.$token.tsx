@@ -93,7 +93,7 @@ function OrderPage() {
 
   return (
     <div className="min-h-screen bg-background pb-10">
-      <PageHeader title={`Order #${order.order_number}`} />
+      <PageHeader title={`Order #${order.order_number}`} backTo="/orders" showOrders={false} />
       <PageBody className="space-y-5">
         {order.status === "received" ? (
           <div role="status" className="rounded-2xl border-2 border-success/40 bg-success/8 p-4">
@@ -217,7 +217,7 @@ function OrderPage() {
         </section>
 
         <p className="text-center text-xs text-muted-foreground">
-          Keep this page open or save the link — it updates by itself.
+          This page updates by itself. Tap My Orders on the menu any time to come back to it.
         </p>
         {toWhatsAppNumber(order.whatsapp_number) ? (
           <p className="text-center text-sm">

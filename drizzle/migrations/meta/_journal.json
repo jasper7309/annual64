@@ -8,6 +8,13 @@
       "when": 1797610715832,
       "tag": "0000_ordering_platform_init",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1797931717162,
+      "tag": "0001_customer_profiles_and_my_orders",
+      "breakpoints": true
     }
   ]
 }

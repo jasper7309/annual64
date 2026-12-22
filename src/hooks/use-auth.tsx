@@ -40,6 +40,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     await queryClient.cancelQueries({ queryKey: ["admin"] });
     queryClient.removeQueries({ queryKey: ["admin"] });
     queryClient.removeQueries({ queryKey: ["staff-role"] });
+    queryClient.removeQueries({ queryKey: ["customer"] });
     await supabase.auth.signOut();
   }, [queryClient]);
 

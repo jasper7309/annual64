@@ -8,6 +8,8 @@ import { lovable } from "@/integrations/lovable/index";
 import { supabase } from "@/integrations/supabase/client";
 
 export const Route = createFileRoute("/auth")({
+  validateSearch: (search: Record<string, unknown>): { from?: "account" } =>
+    search["from"] === "account" ? { from: "account" } : {},
   head: () => ({
     meta: [
       { title: "Staff sign in — ANNUAL 64" },
@@ -33,6 +35,7 @@ const inputClass =
 
 function AuthPage() {
   const { session, loading } = useAuth();
+  const customer = Route.useSearch().from === "account";
   const navigate = useNavigate();
   const [mode, setMode] = useState<Mode>("sign-in");
   const [email, setEmail] = useState("");
@@ -42,8 +45,8 @@ function AuthPage() {
   const [notice, setNotice] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!loading && session) void navigate({ to: "/admin", replace: true });
-  }, [loading, session, navigate]);
+    if (!loading && session) void navigate({ to: customer ? "/account" : "/admin", replace: true });
+  }, [loading, session, navigate, customer]);
 
   async function submit(event: FormEvent) {
     event.preventDefault();
@@ -77,7 +80,7 @@ function AuthPage() {
     }
     const { data, error: failed } = await supabase.auth.signUp({
       ...parsed.data,
-      options: { emailRedirectTo: window.location.origin },
+      options: { emailRedirectTo: customer ? `${window.location.origin}/account` : window.location.origin },
     });
     setBusy(false);
     if (failed) return setError("We couldn't create that account. Try signing in instead.");
@@ -87,7 +90,9 @@ function AuthPage() {
   async function withProvider(provider: "google" | "lovable") {
     setError(null);
     setBusy(true);
-    const result = await lovable.auth.signInWithOAuth(provider, { redirect_uri: window.location.origin });
+    const result = await lovable.auth.signInWithOAuth(provider, {
+      redirect_uri: customer ? `${window.location.origin}/account` : window.location.origin,
+    });
     if (result.redirected) return;
     setBusy(false);
     if (result.error) setError("Sign-in didn't finish. Please try again.");
@@ -98,12 +103,18 @@ function AuthPage() {
       <div className="w-full max-w-sm">
         <p className="text-center font-display text-3xl font-bold text-primary">ANNUAL 64</p>
         <h1 className="mt-2 text-center text-xl font-bold">
-          {mode === "sign-in" ? "Staff sign in" : mode === "sign-up" ? "Create your staff account" : "Reset your password"}
+          {mode === "forgot"
+            ? "Reset your password"
+            : customer
+              ? mode === "sign-in" ? "Sign in" : "Create your account"
+              : mode === "sign-in" ? "Staff sign in" : "Create your staff account"}
         </h1>
         <p className="mt-1 text-center text-sm text-muted-foreground">
           {mode === "forgot"
             ? "Enter your email and we'll send a link to set a new password."
-            : "Only emails added by the manager can open the dashboard."}
+            : customer
+              ? "Keep your saved address and your orders on any phone."
+              : "Only emails added by the manager can open the dashboard."}
         </p>
 
         <form onSubmit={submit} noValidate className="mt-6 space-y-4">
@@ -172,7 +183,7 @@ function AuthPage() {
                 Forgot password?
               </button>
               <p>
-                New staff member?{" "}
+                {customer ? "New here?" : "New staff member?"}{" "}
                 <button type="button" onClick={() => setMode("sign-up")} className="font-semibold text-primary underline underline-offset-4">
                   Create an account
                 </button>

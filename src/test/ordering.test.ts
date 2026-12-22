@@ -5,6 +5,7 @@ import {
   checkoutSchema,
   deliveryFee,
   normalizeNigerianPhone,
+  parseSavedAddress,
   shopStateAt,
   toWhatsAppNumber,
 } from "@/lib/ordering";
@@ -59,5 +60,14 @@ describe("checkout details", () => {
       const fields = new Set(result.error.issues.map((i) => i.path[0]));
       expect(fields).toEqual(new Set(["name", "phone", "zoneId", "address", "landmark"]));
     }
+  });
+});
+
+describe("saved address", () => {
+  it("keeps a saved delivery address and ignores stored junk", () => {
+    const home = { name: "Ada", phone: "08030000000", zoneId: null, address: "12 Palm Street", landmark: "Blue gate" };
+    expect(parseSavedAddress(home)).toEqual(home);
+    expect(parseSavedAddress({ name: 5 })).toBeNull();
+    expect(parseSavedAddress({ name: "", phone: "", zoneId: null, address: "", landmark: "" })).toBeNull();
   });
 });

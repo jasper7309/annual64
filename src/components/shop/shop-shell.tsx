@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
-import { ArrowLeft, Clock, MessageCircle } from "lucide-react";
+import { ArrowLeft, ClipboardList, Clock, MessageCircle } from "lucide-react";
 
 import { formatClock, whatsappLink, toWhatsAppNumber, type ShopState } from "@/lib/ordering";
 import { cn } from "@/lib/utils";
@@ -67,7 +67,15 @@ export function WhatsAppButton({ business, raised = false }: { business: Busines
   );
 }
 
-export function PageHeader({ title, backTo = "/" }: { title: string; backTo?: "/" | "/cart" }) {
+export function PageHeader({
+  title,
+  backTo = "/",
+  showOrders = true,
+}: {
+  title: string;
+  backTo?: "/" | "/cart" | "/orders";
+  showOrders?: boolean;
+}) {
   return (
     <header className="sticky top-0 z-20 border-b border-border bg-background text-foreground">
       <div className="mx-auto flex h-14 max-w-2xl items-center gap-2 px-3">
@@ -78,7 +86,16 @@ export function PageHeader({ title, backTo = "/" }: { title: string; backTo?: "/
         >
           <ArrowLeft className="size-5" aria-hidden="true" />
         </Link>
-        <h1 className="truncate text-lg font-bold">{title}</h1>
+        <h1 className="min-w-0 flex-1 truncate text-lg font-bold">{title}</h1>
+        {showOrders ? (
+          <Link
+            to="/orders"
+            className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full border border-border px-3 text-sm font-semibold transition-colors hover:bg-accent"
+          >
+            <ClipboardList className="size-4 text-orange" aria-hidden="true" />
+            My Orders
+          </Link>
+        ) : null}
       </div>
     </header>
   );

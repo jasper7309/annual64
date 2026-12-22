@@ -96,6 +96,48 @@ export type Database = {
           },
         ]
       }
+      customer_profiles: {
+        Row: {
+          address: string
+          created_at: string
+          landmark: string
+          name: string
+          phone: string
+          updated_at: string
+          user_id: string
+          zone_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          address?: string
+          created_at?: string
+          landmark?: string
+          name?: string
+          phone?: string
+          updated_at?: string
+          user_id: string
+          zone_id?: string | null
+        }
+        Update: {
+          address?: string
+          created_at?: string
+          landmark?: string
+          name?: string
+          phone?: string
+          updated_at?: string
+          user_id?: string
+          zone_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "customer_profiles_zone_id_fkey"
+            columns: ["zone_id"]
+            isOneToOne: false
+            referencedRelation: "delivery_zones"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       delivery_zones: {
         Row: {
           business_id: string
@@ -246,6 +288,7 @@ export type Database = {
           created_at: string
           customer_name: string
           customer_phone: string
+          customer_user_id: string | null
           delivery_fee: number
           id: string
           landmark: string
@@ -267,6 +310,7 @@ export type Database = {
           created_at?: string
           customer_name: string
           customer_phone: string
+          customer_user_id?: string | null
           delivery_fee?: number
           id?: string
           landmark: string
@@ -287,6 +331,7 @@ export type Database = {
           created_at?: string
           customer_name?: string
           customer_phone?: string
+          customer_user_id?: string | null
           delivery_fee?: number
           id?: string
           landmark?: string
@@ -396,6 +441,10 @@ export type Database = {
       is_staff: {
         Args: { _business_id: string; _user_id: string }
         Returns: boolean
+      }
+      my_orders: {
+        Args: { _business_slug: string; _tracking_tokens: string[] }
+        Returns: Json
       }
       next_closing: { Args: { _business_id: string }; Returns: string }
       place_order: {

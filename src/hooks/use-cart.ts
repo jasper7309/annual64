@@ -29,7 +29,7 @@ function read(): CartState {
         cached = {
           items,
           zoneId: typeof p.zoneId === "string" ? p.zoneId : null,
-          orders: Array.isArray(p.orders) ? p.orders.filter((t) => typeof t === "string").slice(0, 5) : [],
+          orders: Array.isArray(p.orders) ? p.orders.filter((t) => typeof t === "string").slice(0, 20) : [],
         };
         return cached;
       }
@@ -88,7 +88,7 @@ export function useCart() {
 
   const completeOrder = useCallback((trackingToken: string) => {
     const current = read();
-    write({ ...current, items: {}, orders: [trackingToken, ...current.orders].slice(0, 5) });
+    write({ ...current, items: {}, orders: [trackingToken, ...current.orders.filter((t) => t !== trackingToken)].slice(0, 20) });
   }, []);
 
   return { ...state, setQuantity, setZone, keepOnly, completeOrder };

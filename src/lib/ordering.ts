@@ -139,6 +139,23 @@ export const checkoutSchema = z.object({
 });
 export type CheckoutValues = z.infer<typeof checkoutSchema>;
 
+const savedAddressSchema = z.object({
+  name: z.string().max(100),
+  phone: z.string().max(20),
+  zoneId: z.string().uuid().nullable(),
+  address: z.string().max(300),
+  landmark: z.string().max(200),
+});
+export type SavedAddress = z.infer<typeof savedAddressSchema>;
+
+/** A remembered delivery address, or null when what was stored is unusable or empty. */
+export function parseSavedAddress(value: unknown): SavedAddress | null {
+  const parsed = savedAddressSchema.safeParse(value);
+  if (!parsed.success) return null;
+  const a = parsed.data;
+  return a.name.trim() || a.phone.trim() || a.address.trim() ? a : null;
+}
+
 /** Turns the ordering step's error codes into words for the customer. */
 export function orderErrorMessage(raw: string): string {
   if (raw.includes("SHOP_CLOSED")) return "Sorry, we're closed right now, so we can't take this order.";

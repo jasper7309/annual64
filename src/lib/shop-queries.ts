@@ -92,6 +92,34 @@ export const orderQuery = (trackingToken: string) =>
     },
   });
 
+const myOrderSchema = z.object({
+  tracking_token: z.string(),
+  order_number: z.number(),
+  status: z.enum(ORDER_STATUSES),
+  total: z.number(),
+  created_at: z.string(),
+  summary: z.string(),
+});
+export type MyOrder = z.infer<typeof myOrderSchema>;
+
+/** The customer's orders: those placed from this phone plus those on their account, newest first. */
+export const myOrdersQuery = (trackingTokens: readonly string[], userId: string | null) =>
+  queryOptions({
+    queryKey: ["customer", "orders", userId, [...trackingTokens]],
+    staleTime: 5_000,
+    refetchInterval: 20_000,
+    queryFn: async (): Promise<MyOrder[]> => {
+      const tokens = trackingTokens.filter((t) => UUID_PATTERN.test(t));
+      if (tokens.length === 0 && !userId) return [];
+      const { data, error } = await supabase.rpc("my_orders", {
+        _business_slug: BUSINESS_SLUG,
+        _tracking_tokens: tokens,
+      });
+      if (error) throw new Error(error.message);
+      return z.array(myOrderSchema).parse(data);
+    },
+  });
+
 /** Everything the customer pages need, fetched once in the route loader. */
 export async function loadShop(queryClient: import("@tanstack/react-query").QueryClient) {
   const business = await queryClient.fetchQuery(businessQuery);

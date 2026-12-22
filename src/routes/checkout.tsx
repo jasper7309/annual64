@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { createFileRoute, Link, useNavigate, useRouter, type ErrorComponentProps } from "@tanstack/react-router";
 import { z } from "zod";
@@ -7,6 +7,7 @@ import { OrderSummary, ZoneSelect } from "@/components/shop/order-summary";
 import { ClosedNotice, LoadFailed, PageBody, PageHeader } from "@/components/shop/shop-shell";
 import { BUSINESS_SLUG } from "@/config/business";
 import { useCart } from "@/hooks/use-cart";
+import { useSavedAddress } from "@/hooks/use-saved-address";
 import { useShopData, useShopState } from "@/hooks/use-shop";
 import { supabase } from "@/integrations/supabase/client";
 import { cartSubtotal, checkoutSchema, formatNaira, orderErrorMessage } from "@/lib/ordering";
@@ -61,6 +62,23 @@ function CheckoutPage() {
   const [errors, setErrors] = useState<Partial<Record<Field, string>>>({});
   const [failure, setFailure] = useState<string | null>(null);
 
+  // Start from the saved address; the customer only retypes when they are somewhere else.
+  const saved = useSavedAddress();
+  const savedAddress = saved.address;
+  const { zoneId: cartZoneId, setZone } = cart;
+  const [prefilled, setPrefilled] = useState(false);
+  const [rememberChoice, setRememberChoice] = useState<boolean | null>(null);
+  const remember = rememberChoice ?? !savedAddress;
+  useEffect(() => {
+    if (prefilled || !savedAddress) return;
+    setPrefilled(true);
+    setName((v) => v || savedAddress.name);
+    setPhone((v) => v || savedAddress.phone);
+    setAddress((v) => v || savedAddress.address);
+    setLandmark((v) => v || savedAddress.landmark);
+    if (!cartZoneId && savedAddress.zoneId) setZone(savedAddress.zoneId);
+  }, [prefilled, savedAddress, cartZoneId, setZone]);
+
   const ready = new Map(menu.dishes.map((d) => [d.id, d]));
   const lines = Object.keys(cart.items).flatMap((id) => {
     const dish = ready.get(id);
@@ -83,6 +101,12 @@ function CheckoutPage() {
         _items: lines.map((l) => ({ dish_id: l.id, quantity: l.quantity })),
       });
       if (error) throw new Error(error.message);
+      if (remember) {
+        // Saving the address must never get in the way of an order that already went through.
+        await saved
+          .save({ name: values.name, phone: values.phone, zoneId: values.zoneId, address: values.address, landmark: values.landmark })
+          .catch(() => undefined);
+      }
       return placedSchema.parse(data);
     },
     onSuccess: async (placed) => {
@@ -146,6 +170,13 @@ function CheckoutPage() {
             </p>
           ) : null}
 
+          {prefilled ? (
+            <p role="status" className="rounded-2xl border border-orange/50 bg-accent p-4 text-sm">
+              <span className="font-semibold">We filled in your saved address.</span> Not there today? Just change the
+              details below.
+            </p>
+          ) : null}
+
           <FieldRow id="name" label="Your name" error={errors.name}>
             <input
               id="name"
@@ -205,6 +236,18 @@ function CheckoutPage() {
               className={inputClass}
             />
           </FieldRow>
+
+          <label className="flex items-start gap-3 rounded-2xl border border-border p-4 text-sm">
+            <input
+              type="checkbox"
+              checked={remember}
+              onChange={(e) => setRememberChoice(e.target.checked)}
+              className="mt-0.5 size-5 shrink-0 accent-primary"
+            />
+            <span className="font-semibold">
+              {savedAddress ? "Make this my saved address" : "Save this address for next time"}
+            </span>
+          </label>
 
           <section aria-labelledby="summary-heading" className="space-y-3">
             <h2 id="summary-heading" className="text-lg font-bold">

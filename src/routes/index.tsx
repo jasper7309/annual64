@@ -1,5 +1,5 @@
 import { createFileRoute, Link, useRouter, type ErrorComponentProps } from "@tanstack/react-router";
-import { ShoppingBag, UtensilsCrossed } from "lucide-react";
+import { ClipboardList, ShoppingBag, UserRound, UtensilsCrossed } from "lucide-react";
 
 import { QuantityStepper } from "@/components/shop/quantity-stepper";
 import { ClosedNotice, LoadFailed, StatusPill, WhatsAppButton } from "@/components/shop/shop-shell";
@@ -58,7 +58,6 @@ function MenuPage() {
   const sections = menu.categories
     .map((c) => ({ ...c, dishes: menu.dishes.filter((d) => d.category_id === c.id) }))
     .filter((c) => c.dishes.length > 0);
-  const lastOrder = cart.orders[0];
 
   return (
     <div className="min-h-screen bg-background pb-32">
@@ -73,15 +72,22 @@ function MenuPage() {
           </div>
           <h1 className="mt-5 text-2xl font-bold">Today's menu</h1>
           <p className="mt-1 text-sm text-muted-foreground">Freshly made today. Pay when your food arrives.</p>
-          {lastOrder ? (
+          <div className="mt-4 flex flex-wrap gap-2">
             <Link
-              to="/order/$token"
-              params={{ token: lastOrder }}
-              className="mt-3 inline-flex text-sm font-semibold text-primary underline underline-offset-4"
+              to="/orders"
+              className="inline-flex h-11 items-center gap-2 rounded-full border-2 border-orange bg-background px-4 text-sm font-bold transition-colors hover:bg-accent"
             >
-              Track your last order
+              <ClipboardList className="size-4 text-orange" aria-hidden="true" />
+              My Orders
             </Link>
-          ) : null}
+            <Link
+              to="/account"
+              className="inline-flex h-11 items-center gap-2 rounded-full border border-border bg-background px-4 text-sm font-semibold transition-colors hover:bg-accent"
+            >
+              <UserRound className="size-4 text-orange" aria-hidden="true" />
+              My address
+            </Link>
+          </div>
         </div>
         {sections.length > 1 ? (
           <nav aria-label="Menu categories" className="mx-auto max-w-2xl overflow-x-auto px-4 pb-3">
