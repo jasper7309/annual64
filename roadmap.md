@@ -9,3 +9,4 @@
 - [ ] Paystack payment at checkout; kitchen alerted only after payment is confirmed — waiting on owner to connect their Paystack account
 - [x] Saved delivery address: remembered on the phone, and on the account for signed-in customers
 - [x] My Orders button and page showing each order's progress
+- [x] Installable from the phone's home screen (app icon, opens full screen)

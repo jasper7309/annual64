@@ -1,0 +1,17 @@
+{
+  "name": "ANNUAL 64 — Restaurant & Bakery",
+  "short_name": "ANNUAL 64",
+  "description": "Order freshly cooked meals and bakes from ANNUAL 64 in Ibeju Lekki, Lagos.",
+  "id": "/",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#ffffff",
+  "theme_color": "#ffffff",
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
