@@ -1,5 +1,3 @@
-import { LovableMark } from "@lovable.dev/cloud-auth-js/react";
-
 import { Button } from "@/components/ui/button";
 
 function GoogleLogo() {
@@ -17,7 +15,7 @@ export function ProviderButtons({
   onSelect,
   disabled,
 }: {
-  onSelect: (provider: "google" | "lovable") => void;
+  onSelect: (provider: "google") => void;
   disabled: boolean;
 }) {
   return (
@@ -32,16 +30,6 @@ export function ProviderButtons({
       >
         <GoogleLogo />
         Continue with Google
-      </Button>
-      <Button
-        type="button"
-        variant="outline"
-        disabled={disabled}
-        onClick={() => onSelect("lovable")}
-        className="h-12 w-full rounded-xl text-sm font-medium"
-      >
-        <LovableMark style={{ width: 18, height: 18 }} />
-        Continue with Lovable
       </Button>
     </div>
   );

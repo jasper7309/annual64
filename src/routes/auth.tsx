@@ -87,7 +87,7 @@ function AuthPage() {
     if (!data.session) setNotice("Check your email and open the link to confirm your account, then sign in here.");
   }
 
-  async function withProvider(provider: "google" | "lovable") {
+  async function withProvider(provider: "google") {
     setError(null);
     setBusy(true);
     const result = await lovable.auth.signInWithOAuth(provider, {
