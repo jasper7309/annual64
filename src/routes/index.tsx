@@ -1,34 +1,34 @@
-import { useMemo, useRef, useState } from "react";
+import { useMemo, useState } from "react";
 import { createFileRoute, Link, useRouter, type ErrorComponentProps } from "@tanstack/react-router";
-import { ArrowRight, Clock, Search, ShoppingBag, Sparkles, UtensilsCrossed, X } from "lucide-react";
+import { ArrowRight, ChevronRight, Search, SlidersHorizontal, UtensilsCrossed } from "lucide-react";
 
+import { AppOnboarding, AppSplash } from "@/components/shop/app-experience";
 import { DishCard } from "@/components/shop/dish-card";
 import { DishDetailDialog, type DishItem } from "@/components/shop/dish-detail-dialog";
 import {
+  AppHeader,
+  AppShell,
   ClosedNotice,
+  FloatingCartBar,
   LoadFailed,
-  MobileBottomNav,
-  ShopFooter,
-  ShopHeader,
-  WhatsAppButton,
 } from "@/components/shop/shop-shell";
+import { ZonePickerSheet } from "@/components/shop/zone-picker-sheet";
 import { useCart } from "@/hooks/use-cart";
 import { useShopData, useShopState } from "@/hooks/use-shop";
-import { cartSubtotal, formatClock, formatNaira, plateCount } from "@/lib/ordering";
+import { cartSubtotal, formatClock, plateCount } from "@/lib/ordering";
 import { loadShop } from "@/lib/shop-queries";
-import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/")({
   loader: ({ context }) => loadShop(context.queryClient),
   head: () => ({
     meta: [
-      { title: "ANNUAL 64 — Restaurant & Bakery, Ibeju Lekki" },
+      { title: "ANNUAL 64 — Food Delivery, Ibeju Lekki" },
       {
         name: "description",
         content:
-          "Order freshly cooked meals and bakes from ANNUAL 64 Restaurant & Bakery in Ibeju Lekki. Pay on delivery.",
+          "Order freshly cooked Nigerian meals and bakes from ANNUAL 64 in Ibeju Lekki. Pay on delivery.",
       },
-      { property: "og:title", content: "ANNUAL 64 — Restaurant & Bakery, Ibeju Lekki" },
+      { property: "og:title", content: "ANNUAL 64 — Food Delivery, Ibeju Lekki" },
       {
         property: "og:description",
         content: "Today's menu from ANNUAL 64 Restaurant & Bakery. Order online, pay on delivery.",
@@ -37,12 +37,12 @@ export const Route = createFileRoute("/")({
       { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
-  component: MenuPage,
-  errorComponent: MenuError,
+  component: HomeScreen,
+  errorComponent: HomeError,
   notFoundComponent: () => <LoadFailed onRetry={() => window.location.reload()} />,
 });
 
-function MenuError({ reset }: ErrorComponentProps) {
+function HomeError({ reset }: ErrorComponentProps) {
   const router = useRouter();
   return (
     <LoadFailed
@@ -54,16 +54,14 @@ function MenuError({ reset }: ErrorComponentProps) {
   );
 }
 
-function MenuPage() {
-  const { business, menu } = useShopData(Route.useLoaderData());
+function HomeScreen() {
+  const { business, menu, zones } = useShopData(Route.useLoaderData());
   const state = useShopState(business);
   const cart = useCart();
   const closed = state !== null && state !== "open";
 
-  const [search, setSearch] = useState("");
-  const [activeCategory, setActiveCategory] = useState<string>("all");
   const [selectedDish, setSelectedDish] = useState<DishItem | null>(null);
-  const searchInputRef = useRef<HTMLInputElement>(null);
+  const [zoneSheetOpen, setZoneSheetOpen] = useState(false);
 
   const lines = useMemo(
     () =>
@@ -75,10 +73,16 @@ function MenuPage() {
   const plates = plateCount(lines);
   const subtotal = cartSubtotal(lines);
 
+  const selectedZone = zones.find((z) => z.id === cart.zoneId) ?? null;
+
   const sections = useMemo(
     () =>
       menu.categories
-        .map((c) => ({ ...c, dishes: menu.dishes.filter((d) => d.category_id === c.id) }))
+        .map((c) => {
+          const dishes = menu.dishes.filter((d) => d.category_id === c.id);
+          const thumbnail = dishes.find((d) => d.photo_url)?.photo_url ?? null;
+          return { ...c, dishes, thumbnail };
+        })
         .filter((c) => c.dishes.length > 0),
     [menu.categories, menu.dishes],
   );
@@ -88,386 +92,236 @@ function MenuPage() {
     [menu.categories],
   );
 
-  const totalDishes = menu.dishes.length;
-  const query = search.trim().toLowerCase();
-
-  // Featured meals: real ready dishes that have photos (no fabricated popularity/discounts)
-  const featuredDishes = useMemo(() => {
-    if (query || activeCategory !== "all" || totalDishes < 4) return [];
+  const readySpotlight = useMemo(() => {
     const withPhotos = menu.dishes.filter((d) => Boolean(d.photo_url));
-    return (withPhotos.length >= 3 ? withPhotos : menu.dishes).slice(0, 4);
-  }, [menu.dishes, query, activeCategory, totalDishes]);
+    return (withPhotos.length >= 3 ? withPhotos : menu.dishes).slice(0, 6);
+  }, [menu.dishes]);
 
-  const filteredSections = useMemo(() => {
-    return sections
-      .filter((s) => activeCategory === "all" || s.id === activeCategory)
-      .map((s) => ({
-        ...s,
-        dishes: query
-          ? s.dishes.filter(
-              (d) =>
-                d.name.toLowerCase().includes(query) ||
-                (d.description ?? "").toLowerCase().includes(query) ||
-                s.name.toLowerCase().includes(query),
-            )
-          : s.dishes,
-      }))
-      .filter((s) => s.dishes.length > 0);
-  }, [sections, activeCategory, query]);
-
-  const matchedCount = filteredSections.reduce((sum, s) => sum + s.dishes.length, 0);
-
-  function resetFilters() {
-    setSearch("");
-    setActiveCategory("all");
-  }
+  const totalDishes = menu.dishes.length;
 
   return (
-    <div className="min-h-screen bg-background pb-36 md:pb-24">
-      <a
-        href="#menu"
-        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-full focus:bg-charcoal focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-charcoal-foreground"
-      >
-        Skip to menu
-      </a>
+    <AppShell
+      activeTab="home"
+      cartCount={plates}
+      cartSubtotal={subtotal}
+      business={business}
+    >
+      <AppSplash />
+      <AppOnboarding businessName={business.name} />
 
-      <ShopHeader business={business} state={state} cartCount={plates} />
+      <div className="min-h-screen pb-36 md:pb-24">
+        <AppHeader
+          business={business}
+          state={state}
+          zoneLabel={selectedZone ? selectedZone.name : "Ibeju Lekki, Lagos"}
+          onOpenZone={() => setZoneSheetOpen(true)}
+          cartCount={plates}
+        />
 
-      <main className="mx-auto max-w-6xl px-4 sm:px-6">
-        {/* ─── Closed banner ───────────────────────────────── */}
-        <ClosedNotice business={business} state={state} className="mt-5" />
+        <main className="mx-auto max-w-5xl space-y-6 px-4 pt-4 sm:px-6 sm:pt-5">
+          <ClosedNotice business={business} state={state} />
 
-        {/* ─── Editorial Hero ──────────────────────────────── */}
-        <section className="animate-fade-up pt-5 sm:pt-7">
-          <div className="relative overflow-hidden rounded-3xl border border-border/80 bg-tint-oat shadow-card">
-            <div className="grid items-center gap-0 md:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)]">
-              {/* Left copy */}
-              <div className="relative z-10 p-6 sm:p-8 lg:p-11">
-                <div className="inline-flex items-center gap-2 rounded-full border border-border/80 bg-card/90 px-3 py-1 text-xs font-semibold text-foreground shadow-card">
-                  <Sparkles className="size-3.5 text-primary" aria-hidden="true" />
-                  <span>
-                    {totalDishes > 0
-                      ? `${totalDishes} ${totalDishes === 1 ? "dish" : "dishes"} ready today`
-                      : "Freshly cooked daily"}
-                  </span>
-                </div>
+          {/* ─── Quick Search Bar (links right into Explore discovery) ─── */}
+          <div className="flex items-center gap-2.5">
+            <Link
+              to="/explore"
+              className="flex h-12 flex-1 items-center gap-3 rounded-full border border-border bg-card px-4 text-sm text-muted-foreground shadow-card transition-colors hover:border-foreground/25"
+            >
+              <Search className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+              <span className="truncate">Find your next meal…</span>
+            </Link>
+            <Link
+              to="/explore"
+              aria-label="Filter menu"
+              className="flex size-12 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-card transition-transform hover:bg-primary/90 active:scale-95"
+            >
+              <SlidersHorizontal className="size-4" aria-hidden="true" />
+            </Link>
+          </div>
 
-                <h1 className="mt-4 font-display text-3xl font-semibold leading-[1.08] tracking-tight text-foreground sm:text-4xl lg:text-[2.85rem]">
-                  Good food. <span className="text-primary">Made fresh.</span>
-                  <br />
-                  Delivered to you.
-                </h1>
-
-                <p className="mt-3 max-w-md text-sm leading-relaxed text-muted-foreground sm:text-[15px]">
-                  {business.tagline?.trim() ||
-                    "Classic Nigerian meals and warm bakery favourites from our kitchen in Ibeju Lekki — ordered in seconds, paid at your door."}
+          {/* ─── Compact Dark App Spotlight Banner (matches mobile food-app style) ─── */}
+          <section className="overflow-hidden rounded-[26px] bg-charcoal text-charcoal-foreground shadow-warm">
+            <div className="grid grid-cols-[minmax(0,1.25fr)_minmax(0,0.9fr)] items-center">
+              <div className="p-5 sm:p-6">
+                <p className="text-[11px] font-semibold tracking-wider text-orange uppercase">
+                  {totalDishes > 0 ? `${totalDishes} ready right now` : "Fresh kitchen"}
                 </p>
-
-                <div className="mt-6 flex flex-wrap items-center gap-3">
-                  <a
-                    href="#menu"
-                    className="inline-flex h-12 items-center gap-2 rounded-full bg-charcoal px-6 text-sm font-semibold text-charcoal-foreground shadow-card transition-all hover:bg-primary active:scale-[0.98]"
-                  >
-                    Explore menu
-                    <ArrowRight className="size-4" aria-hidden="true" />
-                  </a>
-                  <span className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
-                    <Clock className="size-3.5 text-primary" aria-hidden="true" />
-                    {formatClock(business.opens_at)} – {formatClock(business.closes_at)}
-                  </span>
-                </div>
-
-                <div className="mt-5 flex flex-wrap items-center gap-2 text-xs font-medium text-muted-foreground">
-                  <span className="rounded-full bg-card/85 px-3 py-1 border border-border/60">
-                    Pay on delivery
-                  </span>
-                  <span className="rounded-full bg-card/85 px-3 py-1 border border-border/60">
-                    No account needed
-                  </span>
-                  <span className="rounded-full bg-card/85 px-3 py-1 border border-border/60">
-                    Ibeju Lekki delivery
-                  </span>
-                </div>
+                <h1 className="mt-1 font-display text-2xl font-semibold leading-tight tracking-tight sm:text-3xl">
+                  Fresh from {business.name}
+                </h1>
+                <p className="mt-1.5 text-xs leading-relaxed text-charcoal-foreground/75 sm:text-sm">
+                  Pay on delivery · {formatClock(business.opens_at)} – {formatClock(business.closes_at)}
+                </p>
+                <Link
+                  to="/explore"
+                  className="mt-4 inline-flex h-9 items-center gap-1.5 rounded-full bg-card px-4 text-xs font-bold text-foreground transition-colors hover:bg-orange hover:text-orange-foreground"
+                >
+                  Browse menu
+                  <ArrowRight className="size-3.5" aria-hidden="true" />
+                </Link>
               </div>
-
-              {/* Right editorial food photograph */}
-              <div className="relative aspect-[16/10] w-full overflow-hidden md:aspect-auto md:h-full md:min-h-[340px]">
+              <div className="relative h-full min-h-[148px] overflow-hidden sm:min-h-[185px]">
                 <img
                   src="/hero-feast.jpg"
-                  alt="Fresh Nigerian jollof rice, fried sweet plantain, grilled peppered chicken, and flaky meat pie from ANNUAL 64"
+                  alt="Nigerian jollof rice, sweet plantain, grilled chicken, and meat pie"
                   fetchPriority="high"
-                  className="size-full object-cover object-right md:object-center"
+                  className="size-full object-cover object-right"
                 />
-                {/* Subtle left fade on desktop so image merges seamlessly with ivory hero card */}
                 <div
                   aria-hidden="true"
-                  className="pointer-events-none hidden md:block md:absolute md:inset-y-0 md:left-0 md:w-20 md:bg-gradient-to-r md:from-tint-oat md:to-transparent"
+                  className="pointer-events-none absolute inset-y-0 left-0 w-10 bg-gradient-to-r from-charcoal to-transparent"
                 />
               </div>
-            </div>
-          </div>
-        </section>
-
-        {/* ─── Discovery Bar: Search + Category Chips ──────── */}
-        <section aria-label="Search and filter menu" className="mt-7 space-y-3.5 sm:mt-8">
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <div className="relative flex-1 sm:max-w-md">
-              <Search
-                className="pointer-events-none absolute top-1/2 left-4 size-4 -translate-y-1/2 text-muted-foreground"
-                aria-hidden="true"
-              />
-              <input
-                ref={searchInputRef}
-                type="search"
-                aria-label="Search dishes"
-                placeholder="Search jollof, meat pie, swallow…"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                className="h-12 w-full rounded-full border border-border bg-card pr-10 pl-11 text-sm text-foreground shadow-card transition-colors placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/20 focus-visible:outline-none"
-              />
-              {search ? (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setSearch("");
-                    searchInputRef.current?.focus();
-                  }}
-                  aria-label="Clear search"
-                  className="absolute top-1/2 right-2.5 flex size-7 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground"
-                >
-                  <X className="size-4" aria-hidden="true" />
-                </button>
-              ) : null}
-            </div>
-
-            {query || activeCategory !== "all" ? (
-              <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                <span>
-                  Showing <strong className="text-foreground">{matchedCount}</strong>{" "}
-                  {matchedCount === 1 ? "dish" : "dishes"}
-                </span>
-                <button
-                  type="button"
-                  onClick={resetFilters}
-                  className="cursor-pointer font-semibold text-primary underline underline-offset-4 hover:text-primary/80"
-                >
-                  Reset
-                </button>
-              </div>
-            ) : totalDishes > 0 ? (
-              <p className="hidden text-xs font-medium text-muted-foreground sm:block">
-                Tap any dish for details and description
-              </p>
-            ) : null}
-          </div>
-
-          {sections.length > 1 ? (
-            <nav
-              aria-label="Menu categories"
-              className="no-scrollbar -mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0"
-            >
-              <ul className="flex items-center gap-2 pb-1">
-                <li className="shrink-0">
-                  <button
-                    type="button"
-                    onClick={() => setActiveCategory("all")}
-                    aria-pressed={activeCategory === "all"}
-                    className={cn(
-                      "inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-full border px-4 text-xs font-semibold whitespace-nowrap transition-all",
-                      activeCategory === "all"
-                        ? "border-charcoal bg-charcoal text-charcoal-foreground shadow-card"
-                        : "border-border bg-card text-foreground hover:border-foreground/30 hover:bg-muted",
-                    )}
-                  >
-                    All menu
-                    <span
-                      className={cn(
-                        "text-[11px] tabular-nums",
-                        activeCategory === "all"
-                          ? "text-charcoal-foreground/75"
-                          : "text-muted-foreground",
-                      )}
-                    >
-                      {totalDishes}
-                    </span>
-                  </button>
-                </li>
-                {sections.map((category) => {
-                  const active = activeCategory === category.id;
-                  return (
-                    <li key={category.id} className="shrink-0">
-                      <button
-                        type="button"
-                        onClick={() => setActiveCategory(category.id)}
-                        aria-pressed={active}
-                        className={cn(
-                          "inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-full border px-4 text-xs font-semibold whitespace-nowrap transition-all",
-                          active
-                            ? "border-charcoal bg-charcoal text-charcoal-foreground shadow-card"
-                            : "border-border bg-card text-foreground hover:border-foreground/30 hover:bg-muted",
-                        )}
-                      >
-                        {category.name}
-                        <span
-                          className={cn(
-                            "text-[11px] tabular-nums",
-                            active ? "text-charcoal-foreground/75" : "text-muted-foreground",
-                          )}
-                        >
-                          {category.dishes.length}
-                        </span>
-                      </button>
-                    </li>
-                  );
-                })}
-              </ul>
-            </nav>
-          ) : null}
-        </section>
-
-        {/* ─── Featured / Ready Right Now ──────────────────── */}
-        {featuredDishes.length > 0 ? (
-          <section className="mt-8 animate-fade-up">
-            <div className="mb-4 flex items-end justify-between gap-4">
-              <div>
-                <p className="text-xs font-semibold tracking-wider text-primary uppercase">
-                  From the kitchen
-                </p>
-                <h2 className="mt-0.5 font-display text-2xl font-semibold tracking-tight text-foreground">
-                  Ready right now
-                </h2>
-              </div>
-              <a
-                href="#menu"
-                className="shrink-0 text-xs font-semibold text-muted-foreground underline-offset-4 hover:text-primary hover:underline"
-              >
-                Browse all
-              </a>
-            </div>
-
-            <div className="grid grid-cols-1 gap-3.5 min-[420px]:grid-cols-2 lg:grid-cols-4 sm:gap-4">
-              {featuredDishes.map((dish, idx) => (
-                <DishCard
-                  key={`featured-${dish.id}`}
-                  dish={dish}
-                  quantity={cart.items[dish.id] ?? 0}
-                  closed={closed}
-                  priority={idx === 0}
-                  tintIndex={idx}
-                  compact
-                  onQuantityChange={(q) => cart.setQuantity(dish.id, q)}
-                  onInspect={setSelectedDish}
-                />
-              ))}
             </div>
           </section>
-        ) : null}
 
-        {/* ─── Full Categorized Menu ───────────────────────── */}
-        <div id="menu" className="mt-10 scroll-mt-24 space-y-11">
+          {/* ─── Circular Category Chips (matches mobile delivery app pattern) ─── */}
+          {sections.length > 0 ? (
+            <section aria-label="Categories">
+              <div className="mb-3 flex items-center justify-between gap-2">
+                <h2 className="font-display text-lg font-semibold text-foreground sm:text-xl">
+                  Categories
+                </h2>
+                <Link
+                  to="/explore"
+                  className="inline-flex items-center gap-0.5 text-xs font-semibold text-primary hover:underline"
+                >
+                  See all
+                  <ChevronRight className="size-3.5" aria-hidden="true" />
+                </Link>
+              </div>
+
+              <div className="no-scrollbar -mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
+                <ul className="flex gap-3 pb-1">
+                  {sections.map((category) => (
+                    <li key={category.id} className="shrink-0">
+                      <Link
+                        to="/explore"
+                        search={{ category: category.id }}
+                        className="group flex w-20 flex-col items-center gap-1.5 rounded-2xl border border-border bg-card p-2 shadow-card transition-all hover:border-foreground/25 hover:shadow-warm active:scale-95 sm:w-24 sm:p-2.5"
+                      >
+                        <span className="size-13 overflow-hidden rounded-full bg-tint-peach sm:size-15">
+                          {category.thumbnail ? (
+                            <img
+                              src={category.thumbnail}
+                              alt=""
+                              loading="lazy"
+                              className="size-full object-cover transition-transform duration-300 group-hover:scale-105"
+                            />
+                          ) : (
+                            <span className="flex size-full items-center justify-center">
+                              <UtensilsCrossed
+                                className="size-5 text-muted-foreground/40"
+                                aria-hidden="true"
+                              />
+                            </span>
+                          )}
+                        </span>
+                        <span className="line-clamp-1 w-full text-center text-[11px] font-semibold text-foreground">
+                          {category.name}
+                        </span>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </section>
+          ) : null}
+
+          {/* ─── Empty Menu State ─── */}
           {totalDishes === 0 ? (
-            <div className="rounded-3xl border border-dashed border-border bg-card/60 px-6 py-16 text-center">
+            <section className="rounded-3xl border border-dashed border-border bg-card/70 px-6 py-16 text-center">
               <div className="mx-auto flex size-14 items-center justify-center rounded-full bg-tint-peach text-primary">
                 <UtensilsCrossed className="size-6" aria-hidden="true" />
               </div>
-              <h2 className="mt-4 font-display text-2xl font-semibold text-foreground">
-                Today's menu is being prepared
+              <h2 className="mt-4 font-display text-xl font-semibold text-foreground">
+                Kitchen is warming up
               </h2>
-              <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-muted-foreground">
-                The kitchen hasn't marked any dishes as ready yet. This page updates automatically
-                the moment fresh food comes out.
+              <p className="mx-auto mt-1.5 max-w-xs text-sm text-muted-foreground">
+                No dishes are marked ready yet. This screen updates automatically as food is ready.
               </p>
-            </div>
-          ) : filteredSections.length === 0 ? (
-            <div className="rounded-3xl border border-dashed border-border bg-card/60 px-6 py-16 text-center">
-              <div className="mx-auto flex size-14 items-center justify-center rounded-full bg-muted text-muted-foreground">
-                <Search className="size-6" aria-hidden="true" />
-              </div>
-              <h2 className="mt-4 font-display text-2xl font-semibold text-foreground">
-                No matching dishes
-              </h2>
-              <p className="mt-1.5 text-sm text-muted-foreground">
-                We couldn't find anything matching "{search}". Try another keyword or browse all
-                categories.
-              </p>
-              <button
-                type="button"
-                onClick={resetFilters}
-                className="mt-5 inline-flex h-11 cursor-pointer items-center rounded-full bg-charcoal px-6 text-sm font-semibold text-charcoal-foreground transition-colors hover:bg-primary"
-              >
-                Show full menu
-              </button>
-            </div>
+            </section>
           ) : (
-            filteredSections.map((category, sectionIndex) => (
-              <section
-                key={category.id}
-                id={`cat-${category.id}`}
-                className="scroll-mt-24 animate-fade-up"
-                style={{ animationDelay: `${Math.min(sectionIndex, 4) * 45}ms` }}
-              >
-                <div className="mb-4 flex items-baseline justify-between gap-3 border-b border-border/70 pb-3">
-                  <div className="flex items-baseline gap-2.5">
-                    <h2 className="font-display text-2xl font-semibold tracking-tight text-foreground">
+            <>
+              {/* ─── Swipeable Ready Right Now Row ─── */}
+              {readySpotlight.length > 0 ? (
+                <section aria-label="Ready right now">
+                  <div className="mb-3 flex items-center justify-between gap-2">
+                    <h2 className="font-display text-lg font-semibold text-foreground sm:text-xl">
+                      Ready right now
+                    </h2>
+                    <Link
+                      to="/explore"
+                      className="inline-flex items-center gap-0.5 text-xs font-semibold text-primary hover:underline"
+                    >
+                      Explore all
+                      <ChevronRight className="size-3.5" aria-hidden="true" />
+                    </Link>
+                  </div>
+
+                  <div className="no-scrollbar -mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
+                    <div className="flex snap-x snap-mandatory gap-3 pb-1 md:grid md:grid-cols-3 md:gap-4 lg:grid-cols-4">
+                      {readySpotlight.slice(0, 4).map((dish, idx) => (
+                        <div
+                          key={`spot-${dish.id}`}
+                          className="w-[72vw] max-w-[260px] shrink-0 snap-start md:w-auto md:max-w-none"
+                        >
+                          <DishCard
+                            dish={dish}
+                            quantity={cart.items[dish.id] ?? 0}
+                            closed={closed}
+                            priority={idx === 0}
+                            tintIndex={idx}
+                            compact
+                            onQuantityChange={(q) => cart.setQuantity(dish.id, q)}
+                            onInspect={setSelectedDish}
+                          />
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </section>
+              ) : null}
+
+              {/* ─── Compact Categorized Food Feed ─── */}
+              {sections.map((category, sectionIndex) => (
+                <section key={category.id} aria-label={category.name}>
+                  <div className="mb-3 flex items-center justify-between gap-2">
+                    <h2 className="font-display text-lg font-semibold text-foreground sm:text-xl">
                       {category.name}
                     </h2>
-                    <span className="text-xs font-medium text-muted-foreground tabular-nums">
-                      {category.dishes.length} {category.dishes.length === 1 ? "item" : "items"}
-                    </span>
+                    <Link
+                      to="/explore"
+                      search={{ category: category.id }}
+                      className="inline-flex items-center gap-0.5 text-xs font-semibold text-muted-foreground hover:text-primary"
+                    >
+                      {category.dishes.length} items
+                      <ChevronRight className="size-3.5" aria-hidden="true" />
+                    </Link>
                   </div>
-                </div>
 
-                <ul className="grid grid-cols-1 gap-3.5 min-[420px]:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 sm:gap-4">
-                  {category.dishes.map((dish, dishIndex) => (
-                    <li key={dish.id} className="flex">
-                      <div className="w-full">
+                  <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 sm:gap-4">
+                    {category.dishes.map((dish, dishIndex) => (
+                      <li key={dish.id}>
                         <DishCard
                           dish={dish}
                           quantity={cart.items[dish.id] ?? 0}
                           closed={closed}
-                          priority={
-                            featuredDishes.length === 0 && sectionIndex === 0 && dishIndex === 0
-                          }
                           tintIndex={sectionIndex + dishIndex}
                           onQuantityChange={(q) => cart.setQuantity(dish.id, q)}
                           onInspect={setSelectedDish}
                         />
-                      </div>
-                    </li>
-                  ))}
-                </ul>
-              </section>
-            ))
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              ))}
+            </>
           )}
-        </div>
-      </main>
+        </main>
+      </div>
 
-      <ShopFooter business={business} />
-
-      <WhatsAppButton business={business} raised={plates > 0} />
-
-      {/* ─── Floating Cart Action Bar (when cart has items) ─── */}
-      {!closed && plates > 0 ? (
-        <div className="pointer-events-none fixed inset-x-0 bottom-20 z-30 flex justify-center px-4 md:bottom-6">
-          <Link
-            to="/cart"
-            className="pointer-events-auto flex h-14 w-full max-w-md items-center justify-between gap-3 rounded-full bg-charcoal px-5 text-charcoal-foreground shadow-elevated transition-all hover:bg-primary active:scale-[0.98]"
-          >
-            <span className="flex items-center gap-2.5 text-sm font-semibold">
-              <span className="inline-flex size-7 items-center justify-center rounded-full bg-primary text-xs font-bold text-primary-foreground tabular-nums">
-                {plates}
-              </span>
-              <span>{plates === 1 ? "1 plate in cart" : `${plates} plates in cart`}</span>
-            </span>
-            <span className="flex items-center gap-2 text-sm font-bold tabular-nums">
-              {formatNaira(subtotal)}
-              <ShoppingBag className="size-4" aria-hidden="true" />
-            </span>
-          </Link>
-        </div>
-      ) : null}
-
-      <MobileBottomNav active="menu" cartCount={plates} />
+      <FloatingCartBar plates={plates} subtotal={subtotal} closed={closed} />
 
       <DishDetailDialog
         dish={selectedDish}
@@ -477,6 +331,15 @@ function MenuPage() {
         onSaveQuantity={(dishId, qty) => cart.setQuantity(dishId, qty)}
         onClose={() => setSelectedDish(null)}
       />
-    </div>
+
+      <ZonePickerSheet
+        open={zoneSheetOpen}
+        onOpenChange={setZoneSheetOpen}
+        zones={zones}
+        baseFee={business.base_delivery_fee}
+        selectedId={selectedZone?.id ?? null}
+        onSelect={(zoneId) => cart.setZone(zoneId)}
+      />
+    </AppShell>
   );
 }

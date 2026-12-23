@@ -1,22 +1,25 @@
+import { useState } from "react";
 import { createFileRoute, Link, useRouter, type ErrorComponentProps } from "@tanstack/react-router";
 import {
   AlertTriangle,
   ArrowLeft,
   ArrowRight,
+  ChevronRight,
+  MapPin,
   ShoppingBag,
   Trash2,
   UtensilsCrossed,
 } from "lucide-react";
 
-import { OrderSummary, ZoneSelect } from "@/components/shop/order-summary";
+import { OrderSummary } from "@/components/shop/order-summary";
 import { QuantityStepper } from "@/components/shop/quantity-stepper";
 import {
   ClosedNotice,
   LoadFailed,
   PageBody,
   PageHeader,
-  WhatsAppButton,
 } from "@/components/shop/shop-shell";
+import { ZonePickerSheet } from "@/components/shop/zone-picker-sheet";
 import { useCart } from "@/hooks/use-cart";
 import { useShopData, useShopState } from "@/hooks/use-shop";
 import { cartSubtotal, formatNaira, plateCount } from "@/lib/ordering";
@@ -27,15 +30,9 @@ export const Route = createFileRoute("/cart")({
   head: () => ({
     meta: [
       { title: "Your cart — ANNUAL 64" },
-      {
-        name: "description",
-        content: "Review your plates, delivery fee and total before checkout.",
-      },
+      { name: "description", content: "Review your plates, delivery fee and total before checkout." },
       { property: "og:title", content: "Your cart — ANNUAL 64" },
-      {
-        property: "og:description",
-        content: "Review your plates, delivery fee and total before checkout.",
-      },
+      { property: "og:description", content: "Review your plates, delivery fee and total before checkout." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
       { name: "robots", content: "noindex" },
@@ -62,6 +59,7 @@ function CartPage() {
   const { business, menu, zones } = useShopData(Route.useLoaderData());
   const state = useShopState(business);
   const cart = useCart();
+  const [zoneSheetOpen, setZoneSheetOpen] = useState(false);
 
   const ready = new Map(menu.dishes.map((d) => [d.id, d]));
   const ids = Object.keys(cart.items);
@@ -79,14 +77,13 @@ function CartPage() {
   return (
     <div className="min-h-screen bg-background pb-32 lg:pb-14">
       <PageHeader
-        title="Your cart"
-        subtitle={
-          plates > 0 ? `${plates} ${plates === 1 ? "plate" : "plates"} selected` : undefined
-        }
+        title="Cart"
+        subtitle={plates > 0 ? `${plates} ${plates === 1 ? "plate" : "plates"}` : undefined}
+        showOrders={false}
         wide
       />
 
-      <PageBody wide className="space-y-5">
+      <PageBody wide className="space-y-4">
         <ClosedNotice business={business} state={state} />
 
         {/* Unavailable dishes warning */}
@@ -124,27 +121,50 @@ function CartPage() {
               Your cart is empty
             </h2>
             <p className="mx-auto mt-2 max-w-sm text-sm leading-relaxed text-muted-foreground">
-              Explore today's freshly prepared meals and bakery items to start your order.
+              Add freshly prepared meals from the menu to start your order.
             </p>
             <Link
               to="/"
               className="mt-6 inline-flex h-12 items-center gap-2 rounded-full bg-charcoal px-7 text-sm font-semibold text-charcoal-foreground shadow-card transition-colors hover:bg-primary"
             >
-              Browse the menu
+              Explore menu
               <ArrowRight className="size-4" aria-hidden="true" />
             </Link>
           </div>
         ) : (
-          <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start">
-            {/* Left: cart items */}
+          <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start">
+            {/* Left: delivery zone chip + cart items */}
             <section aria-label="Cart items" className="space-y-3">
+              {/* Native-style tappable delivery area pill */}
+              <button
+                type="button"
+                onClick={() => setZoneSheetOpen(true)}
+                className="flex w-full cursor-pointer items-center justify-between gap-3 rounded-2xl border border-border bg-card px-4 py-3.5 text-left shadow-card transition-colors hover:border-foreground/25"
+              >
+                <span className="flex min-w-0 items-center gap-3">
+                  <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-tint-peach text-primary">
+                    <MapPin className="size-4" aria-hidden="true" />
+                  </span>
+                  <span className="min-w-0">
+                    <span className="block text-[11px] font-medium text-muted-foreground">
+                      Delivery area
+                    </span>
+                    <span className="block truncate text-sm font-semibold text-foreground">
+                      {zone
+                        ? `${zone.name} · ${formatNaira(business.base_delivery_fee + zone.extra_fee)}`
+                        : "Select your delivery zone"}
+                    </span>
+                  </span>
+                </span>
+                <ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+              </button>
+
               <ul className="divide-y divide-border overflow-hidden rounded-2xl border border-border bg-card shadow-card">
                 {lines.map((line) => (
                   <li
                     key={line.id}
                     className="grid grid-cols-[4.75rem_minmax(0,1fr)] gap-3.5 p-4 sm:grid-cols-[5.5rem_minmax(0,1fr)] sm:gap-4"
                   >
-                    {/* Thumbnail */}
                     <div className="aspect-square overflow-hidden rounded-xl bg-tint-peach">
                       {line.photo_url ? (
                         <img
@@ -164,7 +184,6 @@ function CartPage() {
                       )}
                     </div>
 
-                    {/* Info + controls */}
                     <div className="flex min-w-0 flex-col justify-between gap-2.5">
                       <div className="flex items-start justify-between gap-3">
                         <div className="min-w-0">
@@ -207,28 +226,17 @@ function CartPage() {
                 className="inline-flex h-10 items-center gap-1.5 rounded-full px-3 text-sm font-semibold text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
               >
                 <ArrowLeft className="size-4" aria-hidden="true" />
-                Continue shopping
+                Add more items
               </Link>
             </section>
 
-            {/* Right: delivery zone & order summary */}
-            <aside className="space-y-4 lg:sticky lg:top-24">
-              <div className="rounded-2xl border border-border bg-card p-5 shadow-card">
-                <label htmlFor="zone" className="mb-2 block text-sm font-semibold text-foreground">
-                  Delivery area
-                </label>
-                <ZoneSelect
-                  zones={zones}
-                  value={zone?.id ?? null}
-                  onChange={cart.setZone}
-                  baseFee={business.base_delivery_fee}
-                />
-                <p className="mt-2 text-xs text-muted-foreground">
-                  Choose your zone to calculate your exact delivery fee.
-                </p>
-              </div>
-
-              <OrderSummary subtotal={subtotal} baseFee={business.base_delivery_fee} zone={zone} />
+            {/* Right: order summary */}
+            <aside className="space-y-4 lg:sticky lg:top-20">
+              <OrderSummary
+                subtotal={subtotal}
+                baseFee={business.base_delivery_fee}
+                zone={zone}
+              />
 
               {/* Desktop Checkout Button */}
               <div className="hidden lg:block">
@@ -245,7 +253,7 @@ function CartPage() {
                     to="/checkout"
                     className="flex h-13 w-full items-center justify-between rounded-full bg-primary px-6 text-sm font-semibold text-primary-foreground shadow-elevated transition-all hover:bg-primary/90 active:scale-[0.98]"
                   >
-                    <span>Proceed to checkout</span>
+                    <span>Checkout</span>
                     <span className="flex items-center gap-1.5 font-bold tabular-nums">
                       {formatNaira(grandTotal)}
                       <ArrowRight className="size-4" aria-hidden="true" />
@@ -257,12 +265,6 @@ function CartPage() {
           </div>
         )}
       </PageBody>
-
-      <WhatsAppButton
-        business={business}
-        raised={lines.length > 0}
-        className="hidden md:inline-flex"
-      />
 
       {/* Mobile sticky checkout CTA */}
       {lines.length > 0 ? (
@@ -281,7 +283,7 @@ function CartPage() {
                 to="/checkout"
                 className="flex h-13 items-center justify-between rounded-full bg-primary px-5 text-sm font-semibold text-primary-foreground shadow-elevated transition-all hover:bg-primary/90 active:scale-[0.98]"
               >
-                <span>Proceed to checkout</span>
+                <span>Go to checkout</span>
                 <span className="flex items-center gap-1.5 font-bold tabular-nums">
                   {formatNaira(grandTotal)}
                   <ArrowRight className="size-4" aria-hidden="true" />
@@ -291,6 +293,15 @@ function CartPage() {
           </div>
         </div>
       ) : null}
+
+      <ZonePickerSheet
+        open={zoneSheetOpen}
+        onOpenChange={setZoneSheetOpen}
+        zones={zones}
+        baseFee={business.base_delivery_fee}
+        selectedId={zone?.id ?? null}
+        onSelect={cart.setZone}
+      />
     </div>
   );
 }

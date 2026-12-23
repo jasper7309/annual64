@@ -2,18 +2,21 @@ import type { ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import {
   ArrowLeft,
+  ChevronDown,
   ClipboardList,
   Clock,
+  Compass,
+  Home,
   MapPin,
   MessageCircle,
   RefreshCw,
+  Shield,
   ShoppingBag,
   UserRound,
-  UtensilsCrossed,
 } from "lucide-react";
 
 import { BrandMark } from "@/components/shop/brand-mark";
-import { formatClock, toWhatsAppNumber, whatsappLink, type ShopState } from "@/lib/ordering";
+import { formatClock, formatNaira, toWhatsAppNumber, whatsappLink, type ShopState } from "@/lib/ordering";
 import { cn } from "@/lib/utils";
 
 export interface ShopBusiness {
@@ -24,6 +27,20 @@ export interface ShopBusiness {
   closed_message: string;
   whatsapp_number: string;
 }
+
+export type AppNavTab = "home" | "explore" | "orders" | "account";
+
+const APP_NAV_ITEMS: ReadonlyArray<{
+  id: AppNavTab;
+  to: "/" | "/explore" | "/orders" | "/account";
+  label: string;
+  icon: typeof Home;
+}> = [
+  { id: "home", to: "/", label: "Home", icon: Home },
+  { id: "explore", to: "/explore", label: "Explore", icon: Compass },
+  { id: "orders", to: "/orders", label: "Orders", icon: ClipboardList },
+  { id: "account", to: "/account", label: "Account", icon: UserRound },
+];
 
 export function StatusPill({
   business,
@@ -39,7 +56,7 @@ export function StatusPill({
   return (
     <span
       className={cn(
-        "inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold whitespace-nowrap",
+        "inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-semibold whitespace-nowrap",
         open
           ? "border-success/25 bg-success/10 text-success"
           : "border-primary/25 bg-primary/10 text-primary",
@@ -57,7 +74,7 @@ export function StatusPill({
           ? "Open"
           : "Closed"
         : open
-          ? `Open until ${formatClock(business.closes_at)}`
+          ? `Open · ${formatClock(business.closes_at)}`
           : state === "closed_manual"
             ? "Closed today"
             : `Opens ${formatClock(business.opens_at)}`}
@@ -79,7 +96,7 @@ export function ClosedNotice({
     <div
       role="status"
       className={cn(
-        "flex items-start gap-3 rounded-2xl border border-primary/20 bg-primary/6 p-4",
+        "flex items-start gap-3 rounded-2xl border border-primary/20 bg-primary/6 p-3.5",
         className,
       )}
     >
@@ -87,79 +104,181 @@ export function ClosedNotice({
         <Clock className="size-4" aria-hidden="true" />
       </span>
       <div className="min-w-0">
-        <p className="font-display text-base font-semibold text-foreground">
-          We're currently closed
-        </p>
-        <p className="mt-0.5 text-sm leading-relaxed text-muted-foreground">
+        <p className="text-sm font-bold text-foreground">Kitchen is currently closed</p>
+        <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">
           {state === "closed_manual"
             ? business.closed_message.trim() ||
-              "The kitchen isn't taking orders right now. Please check back shortly."
-            : `We take orders daily from ${formatClock(business.opens_at)} to ${formatClock(business.closes_at)}.`}
+              "We're not taking orders right now. Check back soon."
+            : `Open daily from ${formatClock(business.opens_at)} to ${formatClock(business.closes_at)}.`}
         </p>
       </div>
     </div>
   );
 }
 
-/** Floating WhatsApp support/order link. */
-export function WhatsAppButton({
+/**
+ * Primary application shell used on Home, Explore, Orders, and Account.
+ * - Mobile: compact top bar + persistent bottom nav (Home, Explore, Orders, Account).
+ * - Tablet/Desktop: slim app rail sidebar + spacious app workspace (NOT a marketing website!).
+ */
+export function AppShell({
+  activeTab,
+  cartCount = 0,
+  cartSubtotal = 0,
   business,
-  raised = false,
-  className,
+  children,
 }: {
-  business: ShopBusiness;
-  raised?: boolean;
-  className?: string;
+  activeTab: AppNavTab;
+  cartCount?: number;
+  cartSubtotal?: number;
+  business?: ShopBusiness | undefined;
+  children: ReactNode;
 }) {
-  if (!toWhatsAppNumber(business.whatsapp_number)) return null;
+  const hasWhatsApp = business ? Boolean(toWhatsAppNumber(business.whatsapp_number)) : false;
+
   return (
-    <a
-      href={whatsappLink(
-        business.whatsapp_number,
-        `Hello ${business.name}, I'd like to ask about an order.`,
-      )}
-      target="_blank"
-      rel="noopener noreferrer"
-      aria-label={`Chat with ${business.name} on WhatsApp`}
-      className={cn(
-        "fixed right-4 z-30 inline-flex h-11 items-center gap-2 rounded-full border border-border bg-card px-4 text-xs font-semibold text-foreground shadow-elevated transition-all hover:border-whatsapp/40 hover:bg-card active:scale-95",
-        raised ? "bottom-36 md:bottom-6" : "bottom-20 md:bottom-6",
-        className,
-      )}
-    >
-      <MessageCircle className="size-4 text-whatsapp" aria-hidden="true" />
-      <span className="hidden sm:inline">WhatsApp</span>
-    </a>
+    <div className="min-h-screen bg-background md:flex">
+      {/* ─── Tablet / Desktop App Rail (keeps app identity on larger screens) ─── */}
+      <aside
+        aria-label="App navigation"
+        className="hidden md:sticky md:top-0 md:flex md:h-screen md:w-20 md:shrink-0 md:flex-col md:border-r md:border-border/80 md:bg-sidebar lg:w-60"
+      >
+        <div className="flex h-16 items-center justify-center border-b border-border/70 px-3 lg:justify-start lg:px-5">
+          <Link to="/" className="shrink-0">
+            <span className="lg:hidden">
+              <BrandMark name={business?.name ?? "ANNUAL 64"} size="sm" showText={false} />
+            </span>
+            <span className="hidden lg:inline-flex">
+              <BrandMark
+                name={business?.name ?? "ANNUAL 64"}
+                subtitle="Food Delivery"
+                size="sm"
+              />
+            </span>
+          </Link>
+        </div>
+
+        <nav aria-label="Primary destinations" className="flex-1 space-y-1.5 p-2.5 lg:p-3">
+          {APP_NAV_ITEMS.map((item) => {
+            const Icon = item.icon;
+            const active = activeTab === item.id;
+            return (
+              <Link
+                key={item.id}
+                to={item.to}
+                aria-current={active ? "page" : undefined}
+                title={item.label}
+                className={cn(
+                  "flex h-11 items-center justify-center gap-3 rounded-2xl text-sm font-medium transition-all lg:justify-start lg:px-3.5",
+                  active
+                    ? "bg-charcoal font-semibold text-charcoal-foreground shadow-card"
+                    : "text-muted-foreground hover:bg-muted hover:text-foreground",
+                )}
+              >
+                <Icon className="size-4.5 shrink-0" aria-hidden="true" />
+                <span className="hidden lg:inline">{item.label}</span>
+              </Link>
+            );
+          })}
+        </nav>
+
+        {/* Prominent Cart + Utility controls in desktop app rail */}
+        <div className="space-y-2 border-t border-border/70 p-2.5 lg:p-3.5">
+          <Link
+            to="/cart"
+            aria-label={cartCount > 0 ? `Open cart (${cartCount} items)` : "Open cart"}
+            className={cn(
+              "flex h-11 items-center justify-center gap-2.5 rounded-2xl text-sm font-semibold transition-all active:scale-[0.98] lg:justify-between lg:px-3.5",
+              cartCount > 0
+                ? "bg-primary text-primary-foreground shadow-card hover:bg-primary/90"
+                : "border border-border bg-card text-foreground hover:bg-muted",
+            )}
+          >
+            <span className="flex items-center gap-2">
+              <ShoppingBag className="size-4 shrink-0" aria-hidden="true" />
+              <span className="hidden lg:inline">Cart</span>
+            </span>
+            {cartCount > 0 ? (
+              <span className="hidden items-center gap-1.5 text-xs font-bold tabular-nums lg:flex">
+                <span>{cartCount}</span>
+                {cartSubtotal > 0 ? <span>· {formatNaira(cartSubtotal)}</span> : null}
+              </span>
+            ) : null}
+          </Link>
+
+          {hasWhatsApp && business ? (
+            <a
+              href={whatsappLink(
+                business.whatsapp_number,
+                `Hello ${business.name}, I need help with an order.`,
+              )}
+              target="_blank"
+              rel="noopener noreferrer"
+              title="WhatsApp support"
+              className="flex h-10 items-center justify-center gap-2 rounded-xl text-xs font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-whatsapp lg:justify-start lg:px-3"
+            >
+              <MessageCircle className="size-4 shrink-0 text-whatsapp" aria-hidden="true" />
+              <span className="hidden lg:inline">WhatsApp support</span>
+            </a>
+          ) : null}
+
+          <Link
+            to="/admin"
+            title="Staff console"
+            className="flex h-10 items-center justify-center gap-2 rounded-xl text-xs font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground lg:justify-start lg:px-3"
+          >
+            <Shield className="size-4 shrink-0" aria-hidden="true" />
+            <span className="hidden lg:inline">Staff console</span>
+          </Link>
+        </div>
+      </aside>
+
+      {/* ─── Active Screen Area ─────────────────────────── */}
+      <div className="min-w-0 flex-1">{children}</div>
+
+      {/* ─── Persistent Mobile Bottom Navigation ─────────── */}
+      <MobileBottomNav active={activeTab} />
+    </div>
   );
 }
 
-/** Primary desktop & mobile header for the customer storefront. */
-export function ShopHeader({
+/** Compact mobile/tablet-friendly top app bar for Home. */
+export function AppHeader({
   business,
   state,
+  zoneLabel,
+  onOpenZone,
   cartCount,
 }: {
   business: ShopBusiness;
   state: ShopState | null;
+  zoneLabel: string;
+  onOpenZone: () => void;
   cartCount: number;
 }) {
   return (
-    <header className="sticky top-0 z-30 border-b border-border/80 bg-background/95 backdrop-blur-md">
-      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4 sm:px-6">
-        <div className="flex min-w-0 items-center gap-3 md:gap-5">
-          <Link to="/" className="min-w-0 shrink-0 rounded-xl focus-visible:outline-offset-4">
-            <BrandMark name={business.name} subtitle="Restaurant & Bakery" size="md" />
-          </Link>
+    <header className="sticky top-0 z-30 border-b border-border/70 bg-background/95 backdrop-blur-md">
+      <div className="mx-auto flex h-15 max-w-5xl items-center justify-between gap-2.5 px-4 sm:px-6">
+        {/* Tappable delivery zone selector (native food-app pattern) */}
+        <button
+          type="button"
+          onClick={onOpenZone}
+          className="flex min-w-0 cursor-pointer items-center gap-2 rounded-full py-1 pr-2 text-left transition-colors hover:bg-muted/70"
+        >
+          <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-tint-peach text-primary">
+            <MapPin className="size-4" aria-hidden="true" />
+          </span>
+          <span className="min-w-0 leading-tight">
+            <span className="flex items-center gap-1 text-[10px] font-semibold tracking-wider text-muted-foreground uppercase">
+              Deliver to
+              <ChevronDown className="size-3" aria-hidden="true" />
+            </span>
+            <span className="block truncate text-sm font-bold text-foreground">{zoneLabel}</span>
+          </span>
+        </button>
 
-          <span className="hidden h-6 w-px bg-border md:block" aria-hidden="true" />
-
-          <div className="hidden min-w-0 items-center gap-1.5 text-xs font-medium text-muted-foreground md:flex">
-            <MapPin className="size-3.5 shrink-0 text-primary" aria-hidden="true" />
-            <span className="truncate">Ibeju Lekki, Lagos</span>
-          </div>
-        </div>
-
-        <div className="flex shrink-0 items-center gap-2 sm:gap-2.5">
+        {/* Right cluster: status pill + prominent cart entry */}
+        <div className="flex shrink-0 items-center gap-2">
           <span className="hidden sm:inline-flex">
             <StatusPill business={business} state={state} />
           </span>
@@ -167,35 +286,17 @@ export function ShopHeader({
             <StatusPill business={business} state={state} compact />
           </span>
 
-          <nav aria-label="Customer links" className="hidden items-center gap-1 md:flex">
-            <Link
-              to="/orders"
-              className="inline-flex h-10 items-center gap-1.5 rounded-full px-3.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-            >
-              <ClipboardList className="size-4" aria-hidden="true" />
-              Orders
-            </Link>
-            <Link
-              to="/account"
-              className="inline-flex h-10 items-center gap-1.5 rounded-full px-3.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-            >
-              <UserRound className="size-4" aria-hidden="true" />
-              Account
-            </Link>
-          </nav>
-
           <Link
             to="/cart"
-            aria-label={cartCount > 0 ? `View cart (${cartCount} items)` : "View cart"}
+            aria-label={cartCount > 0 ? `Open cart (${cartCount} items)` : "Open cart"}
             className={cn(
-              "relative inline-flex h-10 items-center gap-2 rounded-full px-3.5 text-sm font-semibold transition-all active:scale-95",
+              "relative inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full px-3 text-sm font-semibold transition-all active:scale-95",
               cartCount > 0
                 ? "bg-charcoal text-charcoal-foreground shadow-card hover:bg-primary"
                 : "border border-border bg-card text-foreground hover:bg-muted",
             )}
           >
             <ShoppingBag className="size-4" aria-hidden="true" />
-            <span className="hidden sm:inline">Cart</span>
             {cartCount > 0 ? (
               <span className="inline-flex min-w-5 items-center justify-center rounded-full bg-primary px-1.5 py-0.5 text-[11px] font-bold leading-none text-primary-foreground tabular-nums">
                 {cartCount}
@@ -208,38 +309,109 @@ export function ShopHeader({
   );
 }
 
-/** Sub-page header with clean back arrow and optional quick links. */
+/** Persistent floating cart action bar above mobile bottom nav. */
+export function FloatingCartBar({
+  plates,
+  subtotal,
+  closed = false,
+}: {
+  plates: number;
+  subtotal: number;
+  closed?: boolean;
+}) {
+  if (closed || plates <= 0) return null;
+
+  return (
+    <div className="pointer-events-none fixed inset-x-0 bottom-[calc(4.9rem+env(safe-area-inset-bottom))] z-30 flex justify-center px-4 md:bottom-6 md:pl-24 lg:pl-64">
+      <Link
+        to="/cart"
+        className="pointer-events-auto flex h-13 w-full max-w-md items-center justify-between gap-3 rounded-full bg-charcoal px-4.5 text-charcoal-foreground shadow-elevated transition-all hover:bg-primary active:scale-[0.98]"
+      >
+        <span className="flex items-center gap-2.5 text-sm font-semibold">
+          <span className="inline-flex size-6.5 items-center justify-center rounded-full bg-primary text-xs font-bold text-primary-foreground tabular-nums">
+            {plates}
+          </span>
+          <span>View cart</span>
+        </span>
+        <span className="flex items-center gap-1.5 text-sm font-bold tabular-nums">
+          {formatNaira(subtotal)}
+          <ShoppingBag className="size-4" aria-hidden="true" />
+        </span>
+      </Link>
+    </div>
+  );
+}
+
+/** Persistent 4-tab mobile bottom navigation: Home · Explore · Orders · Account */
+export function MobileBottomNav({ active }: { active: AppNavTab }) {
+  return (
+    <nav
+      aria-label="Mobile navigation"
+      className="pointer-events-none fixed inset-x-0 bottom-0 z-30 flex justify-center px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:hidden"
+    >
+      <ul className="pointer-events-auto flex w-full max-w-sm items-center justify-between gap-1 rounded-full border border-border/80 bg-card/96 p-1.5 shadow-elevated backdrop-blur-md">
+        {APP_NAV_ITEMS.map((item) => {
+          const Icon = item.icon;
+          const isActive = active === item.id;
+          return (
+            <li key={item.id} className="flex-1">
+              <Link
+                to={item.to}
+                aria-current={isActive ? "page" : undefined}
+                className={cn(
+                  "flex h-11 flex-col items-center justify-center gap-0.5 rounded-full text-[10px] font-semibold transition-all duration-150",
+                  isActive
+                    ? "bg-charcoal text-charcoal-foreground shadow-card"
+                    : "text-muted-foreground hover:text-foreground",
+                )}
+              >
+                <Icon className="size-4" aria-hidden="true" />
+                <span className="leading-none">{item.label}</span>
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+    </nav>
+  );
+}
+
+/** Compact app header for secondary screens (Cart, Checkout, Orders, Order Tracking, Account). */
 export function PageHeader({
   title,
   subtitle,
   backTo = "/",
-  showOrders = true,
+  showOrders = false,
+  showBack = true,
   right,
   wide = false,
 }: {
   title: string;
   subtitle?: string | undefined;
-  backTo?: "/" | "/cart" | "/orders";
+  backTo?: "/" | "/explore" | "/cart" | "/orders" | "/account";
   showOrders?: boolean;
+  showBack?: boolean;
   right?: ReactNode;
   wide?: boolean;
 }) {
   return (
-    <header className="sticky top-0 z-20 border-b border-border/80 bg-background/95 backdrop-blur-md">
+    <header className="sticky top-0 z-20 border-b border-border/70 bg-background/95 backdrop-blur-md">
       <div
         className={cn(
-          "mx-auto flex h-16 items-center gap-2 px-3 sm:px-6",
+          "mx-auto flex h-15 items-center gap-2.5 px-4 sm:px-6",
           wide ? "max-w-5xl" : "max-w-3xl",
         )}
       >
-        <Link
-          to={backTo}
-          aria-label="Go back"
-          className="flex size-10 shrink-0 items-center justify-center rounded-full border border-border/80 bg-card text-foreground transition-colors hover:bg-muted"
-        >
-          <ArrowLeft className="size-4" aria-hidden="true" />
-        </Link>
-        <div className="min-w-0 flex-1 pl-1">
+        {showBack ? (
+          <Link
+            to={backTo}
+            aria-label="Go back"
+            className="flex size-9 shrink-0 items-center justify-center rounded-full border border-border/80 bg-card text-foreground transition-colors hover:bg-muted"
+          >
+            <ArrowLeft className="size-4" aria-hidden="true" />
+          </Link>
+        ) : null}
+        <div className="min-w-0 flex-1">
           <h1 className="truncate font-display text-lg font-semibold leading-tight tracking-tight text-foreground sm:text-xl">
             {title}
           </h1>
@@ -261,149 +433,35 @@ export function PageHeader({
   );
 }
 
-/** Floating rounded mobile bottom navigation (matches BayFi / modern delivery app style). */
-export function MobileBottomNav({
-  active,
-  cartCount = 0,
+/** Kept as thin helper for compatibility if referenced elsewhere. */
+export function WhatsAppButton({
+  business,
+  raised = false,
+  className,
 }: {
-  active: "menu" | "orders" | "cart" | "account";
-  cartCount?: number;
+  business: ShopBusiness;
+  raised?: boolean;
+  className?: string;
 }) {
-  const items = [
-    { id: "menu" as const, to: "/" as const, label: "Menu", icon: UtensilsCrossed },
-    { id: "orders" as const, to: "/orders" as const, label: "Orders", icon: ClipboardList },
-    { id: "cart" as const, to: "/cart" as const, label: "Cart", icon: ShoppingBag },
-    { id: "account" as const, to: "/account" as const, label: "Account", icon: UserRound },
-  ];
-
+  if (!toWhatsAppNumber(business.whatsapp_number)) return null;
   return (
-    <nav
-      aria-label="Mobile navigation"
-      className="pointer-events-none fixed inset-x-0 bottom-0 z-30 flex justify-center px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:hidden"
+    <a
+      href={whatsappLink(
+        business.whatsapp_number,
+        `Hello ${business.name}, I'd like to ask about an order.`,
+      )}
+      target="_blank"
+      rel="noopener noreferrer"
+      aria-label={`Chat with ${business.name} on WhatsApp`}
+      className={cn(
+        "fixed right-4 z-30 inline-flex h-11 items-center gap-2 rounded-full border border-border bg-card px-4 text-xs font-semibold text-foreground shadow-elevated transition-all hover:border-whatsapp/40 active:scale-95",
+        raised ? "bottom-36 md:bottom-6" : "bottom-20 md:bottom-6",
+        className,
+      )}
     >
-      <ul className="pointer-events-auto flex w-full max-w-sm items-center justify-between gap-1 rounded-full border border-border/80 bg-card/95 p-1.5 shadow-elevated backdrop-blur-md">
-        {items.map((item) => {
-          const Icon = item.icon;
-          const isActive = active === item.id;
-          return (
-            <li key={item.id} className="flex-1">
-              <Link
-                to={item.to}
-                aria-current={isActive ? "page" : undefined}
-                className={cn(
-                  "relative flex h-11 flex-col items-center justify-center gap-0.5 rounded-full text-[10px] font-semibold transition-all duration-150",
-                  isActive
-                    ? "bg-charcoal text-charcoal-foreground shadow-card"
-                    : "text-muted-foreground hover:text-foreground",
-                )}
-              >
-                <span className="relative flex items-center justify-center">
-                  <Icon className="size-4" aria-hidden="true" />
-                  {item.id === "cart" && cartCount > 0 ? (
-                    <span className="absolute -top-1.5 -right-2.5 flex min-w-4 items-center justify-center rounded-full bg-primary px-1 py-px text-[9px] font-bold leading-none text-primary-foreground tabular-nums">
-                      {cartCount}
-                    </span>
-                  ) : null}
-                </span>
-                <span className="leading-none">{item.label}</span>
-              </Link>
-            </li>
-          );
-        })}
-      </ul>
-    </nav>
-  );
-}
-
-/** Shared storefront footer. */
-export function ShopFooter({ business }: { business: ShopBusiness }) {
-  const hasWhatsApp = Boolean(toWhatsAppNumber(business.whatsapp_number));
-  return (
-    <footer className="mt-14 border-t border-border bg-card/60">
-      <div className="mx-auto grid max-w-6xl gap-8 px-4 py-10 sm:px-6 md:grid-cols-[minmax(0,1.4fr)_1fr_1fr]">
-        <div>
-          <BrandMark name={business.name} subtitle="Restaurant & Bakery" size="md" />
-          <p className="mt-3 max-w-sm text-sm leading-relaxed text-muted-foreground">
-            {business.tagline ||
-              "Freshly cooked Nigerian meals and bakery favourites, delivered warm across Ibeju Lekki."}
-          </p>
-          <p className="mt-3 flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
-            <MapPin className="size-3.5 shrink-0 text-primary" aria-hidden="true" />
-            Ibeju Lekki, Lagos · Daily {formatClock(business.opens_at)} –{" "}
-            {formatClock(business.closes_at)}
-          </p>
-        </div>
-
-        <div>
-          <p className="text-xs font-semibold tracking-wider text-muted-foreground uppercase">
-            Order
-          </p>
-          <ul className="mt-3 space-y-2 text-sm">
-            <li>
-              <Link to="/" className="text-foreground/80 transition-colors hover:text-primary">
-                Today's menu
-              </Link>
-            </li>
-            <li>
-              <Link to="/cart" className="text-foreground/80 transition-colors hover:text-primary">
-                Your cart
-              </Link>
-            </li>
-            <li>
-              <Link
-                to="/orders"
-                className="text-foreground/80 transition-colors hover:text-primary"
-              >
-                My orders
-              </Link>
-            </li>
-            <li>
-              <Link
-                to="/account"
-                className="text-foreground/80 transition-colors hover:text-primary"
-              >
-                Saved address & account
-              </Link>
-            </li>
-          </ul>
-        </div>
-
-        <div>
-          <p className="text-xs font-semibold tracking-wider text-muted-foreground uppercase">
-            Help & Staff
-          </p>
-          <ul className="mt-3 space-y-2 text-sm">
-            {hasWhatsApp ? (
-              <li>
-                <a
-                  href={whatsappLink(
-                    business.whatsapp_number,
-                    `Hello ${business.name}, I have a question.`,
-                  )}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 text-foreground/80 transition-colors hover:text-whatsapp"
-                >
-                  <MessageCircle className="size-4 text-whatsapp" aria-hidden="true" />
-                  Order on WhatsApp
-                </a>
-              </li>
-            ) : null}
-            <li>
-              <Link
-                to="/admin"
-                className="text-muted-foreground transition-colors hover:text-foreground"
-              >
-                Staff dashboard
-              </Link>
-            </li>
-          </ul>
-        </div>
-      </div>
-      <div className="border-t border-border/60 py-4 text-center text-xs text-muted-foreground">
-        © {new Date().getFullYear()} {business.name}. Pay on delivery.
-      </div>
-    </footer>
+      <MessageCircle className="size-4 text-whatsapp" aria-hidden="true" />
+      <span className="hidden sm:inline">WhatsApp</span>
+    </a>
   );
 }
 
@@ -419,7 +477,7 @@ export function PageBody({
   return (
     <main
       className={cn(
-        "mx-auto w-full px-4 py-6 sm:px-6",
+        "mx-auto w-full px-4 py-5 sm:px-6",
         wide ? "max-w-5xl" : "max-w-3xl",
         className,
       )}
@@ -436,16 +494,16 @@ export function LoadFailed({ onRetry }: { onRetry: () => void }) {
         <div className="mx-auto mb-4 flex size-14 items-center justify-center rounded-full bg-muted">
           <RefreshCw className="size-6 text-muted-foreground" aria-hidden="true" />
         </div>
-        <h1 className="font-display text-2xl font-bold text-foreground">
-          We couldn't load this page
+        <h1 className="font-display text-2xl font-semibold text-foreground">
+          We couldn't load this screen
         </h1>
         <p className="mt-2 text-sm text-muted-foreground">
-          Please check your internet connection and try again.
+          Check your connection and try again.
         </p>
         <button
           type="button"
           onClick={onRetry}
-          className="mt-6 inline-flex h-11 cursor-pointer items-center gap-2 rounded-full bg-primary px-6 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90"
+          className="mt-6 inline-flex h-11 cursor-pointer items-center gap-2 rounded-full bg-charcoal px-6 text-sm font-semibold text-charcoal-foreground transition-colors hover:bg-primary"
         >
           <RefreshCw className="size-4" aria-hidden="true" />
           Try again
