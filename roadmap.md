@@ -7,5 +7,5 @@
 - [ ] Waiting on owner: the real menu (dish names, prices, photos)
 - [x] Colours: white instead of brown, orange instead of gold
 - [ ] Paystack payment at checkout; kitchen alerted only after payment is confirmed — waiting on owner to connect their Paystack account
-- [ ] Saved delivery address (profile) — waiting on owner's answer: customer account or this phone only
-- [ ] My Orders button showing order progress — waiting on the same answer
+- [x] Saved delivery address: remembered on the phone, and on the account for signed-in customers
+- [x] My Orders button and page showing each order's progress

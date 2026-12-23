@@ -37,3 +37,4 @@ use the editor.
 - Staff access comes from `user_roles` (per business), granted from `staff_invites` by email once the account's email is confirmed. Staff writes go straight to tables under RLS.
 - Pricing, opening-hours and validation rules live in `src/lib/ordering.ts` with tests in `src/test/ordering.test.ts`.
 - Dish photo bucket is private (workspace blocks public buckets); uploads store a long-lived signed URL in `dishes.photo_url`.
+- Customer accounts are optional: the saved address and order list live in browser storage (`use-saved-address`, `use-cart`) and, when signed in, also in `customer_profiles` / `orders.customer_user_id`, read through `my_orders(slug, tokens)`. Why: the owner wants ordering to work without sign-up and to follow account holders across phones.
