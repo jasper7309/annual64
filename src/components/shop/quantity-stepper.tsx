@@ -9,53 +9,99 @@ interface Props {
   disabled?: boolean;
   /** Show an "Add" button while the quantity is zero. */
   addLabel?: string;
+  variant?: "charcoal" | "primary" | "subtle";
+  size?: "sm" | "md";
   className?: string;
 }
 
-export function QuantityStepper({ quantity, onChange, label, disabled = false, addLabel, className }: Props) {
+export function QuantityStepper({
+  quantity,
+  onChange,
+  label,
+  disabled = false,
+  addLabel,
+  variant = "charcoal",
+  size = "md",
+  className,
+}: Props) {
+  const height = size === "sm" ? "h-8" : "h-9";
+  const btnSize = size === "sm" ? "size-8" : "size-9";
+
   if (quantity === 0 && addLabel) {
     return (
       <button
         type="button"
         disabled={disabled}
-        onClick={() => onChange(1)}
+        onClick={(e) => {
+          e.stopPropagation();
+          onChange(1);
+        }}
         aria-label={`Add ${label}`}
         className={cn(
-          "inline-flex h-10 items-center gap-1 rounded-full border border-orange bg-card px-4 text-sm font-semibold text-foreground transition-colors hover:bg-accent disabled:cursor-not-allowed disabled:opacity-50",
+          "inline-flex shrink-0 cursor-pointer items-center justify-center gap-1 rounded-full px-3.5 text-xs font-semibold transition-all duration-150 active:scale-95 disabled:cursor-not-allowed disabled:opacity-45",
+          height,
+          variant === "primary"
+            ? "bg-primary text-primary-foreground hover:bg-primary/90"
+            : variant === "subtle"
+              ? "border border-border bg-card text-foreground hover:border-charcoal hover:bg-charcoal hover:text-charcoal-foreground"
+              : "bg-charcoal text-charcoal-foreground hover:bg-primary",
           className,
         )}
       >
-        <Plus className="size-4" aria-hidden="true" />
-        {addLabel}
+        <Plus className="size-3.5" aria-hidden="true" />
+        <span>{addLabel}</span>
       </button>
     );
   }
+
   return (
     <div
-      className={cn("inline-flex h-10 items-center rounded-full bg-orange text-orange-foreground", className)}
+      onClick={(e) => e.stopPropagation()}
+      className={cn(
+        "inline-flex shrink-0 items-center rounded-full shadow-card",
+        height,
+        variant === "primary"
+          ? "bg-primary text-primary-foreground"
+          : variant === "subtle"
+            ? "border border-border bg-card text-foreground"
+            : "bg-charcoal text-charcoal-foreground",
+        className,
+      )}
       role="group"
-      aria-label={`Plates of ${label}`}
+      aria-label={`Quantity of ${label}`}
     >
       <button
         type="button"
         disabled={disabled || quantity <= 0}
         onClick={() => onChange(quantity - 1)}
-        aria-label={`One less ${label}`}
-        className="flex size-10 items-center justify-center rounded-full transition-colors hover:bg-orange-foreground/15 disabled:opacity-40"
+        aria-label={`Remove one ${label}`}
+        className={cn(
+          "flex cursor-pointer items-center justify-center rounded-full transition-colors disabled:cursor-not-allowed disabled:opacity-35",
+          btnSize,
+          variant === "subtle" ? "hover:bg-muted" : "hover:bg-white/15 active:bg-white/25",
+        )}
       >
-        <Minus className="size-4" aria-hidden="true" />
+        <Minus className="size-3.5" aria-hidden="true" />
       </button>
-      <span className="min-w-6 text-center text-sm font-bold tabular-nums" aria-live="polite">
+      <span
+        className="min-w-5 text-center text-xs font-bold tabular-nums"
+        aria-live="polite"
+        aria-label={`${quantity}`}
+      >
         {quantity}
       </span>
       <button
         type="button"
         disabled={disabled || quantity >= 50}
         onClick={() => onChange(quantity + 1)}
-        aria-label={`One more ${label}`}
-        className="flex size-10 items-center justify-center rounded-full transition-colors hover:bg-orange-foreground/15 disabled:opacity-40"
+        aria-label={`Add one more ${label}`}
+        className={cn(
+          "flex cursor-pointer items-center justify-center rounded-full transition-colors disabled:cursor-not-allowed disabled:opacity-35",
+          btnSize,
+          variant === "subtle" ? "hover:bg-muted" : "hover:bg-white/15 active:bg-white/25",
+        )}
       >
-        <Plus className="size-4" aria-hidden="true" />
+        <Plus className="size-3.5" aria-hidden="true" />
       </button>
     </div>
   );

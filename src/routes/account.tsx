@@ -1,23 +1,40 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { createFileRoute, Link, useRouter, type ErrorComponentProps } from "@tanstack/react-router";
+import {
+  AlertTriangle,
+  ChevronRight,
+  ClipboardList,
+  LogOut,
+  MapPin,
+  ShieldCheck,
+  UserRound,
+  UtensilsCrossed,
+} from "lucide-react";
 import { toast } from "sonner";
 
 import { ZoneSelect } from "@/components/shop/order-summary";
-import { LoadFailed, PageBody, PageHeader } from "@/components/shop/shop-shell";
+import { LoadFailed, MobileBottomNav, PageBody, PageHeader } from "@/components/shop/shop-shell";
 import { useAuth } from "@/hooks/use-auth";
+import { useCart } from "@/hooks/use-cart";
 import { useSavedAddress } from "@/hooks/use-saved-address";
 import { useShopData } from "@/hooks/use-shop";
-import { checkoutSchema } from "@/lib/ordering";
+import { checkoutSchema, plateCount } from "@/lib/ordering";
 import { loadShop } from "@/lib/shop-queries";
 
 export const Route = createFileRoute("/account")({
   loader: ({ context }) => loadShop(context.queryClient),
   head: () => ({
     meta: [
-      { title: "My address — ANNUAL 64" },
-      { name: "description", content: "Save your delivery address so you don't type it every time you order." },
-      { property: "og:title", content: "My address — ANNUAL 64" },
-      { property: "og:description", content: "Save your delivery address so you don't type it every time you order." },
+      { title: "Account & saved address — ANNUAL 64" },
+      {
+        name: "description",
+        content: "Save your delivery address so you don't type it every time you order.",
+      },
+      { property: "og:title", content: "Account & saved address — ANNUAL 64" },
+      {
+        property: "og:description",
+        content: "Save your delivery address so you don't type it every time you order.",
+      },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
       { name: "robots", content: "noindex" },
@@ -42,11 +59,12 @@ function AccountError({ reset }: ErrorComponentProps) {
 
 type Field = "name" | "phone" | "zoneId" | "address" | "landmark";
 const inputClass =
-  "h-12 w-full rounded-xl border border-input bg-background px-3 text-base focus-visible:ring-3 focus-visible:ring-ring focus-visible:outline-hidden aria-invalid:border-destructive";
+  "h-12 w-full rounded-xl border border-input bg-background px-3.5 text-sm text-foreground transition-colors hover:border-foreground/30 focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/20 focus-visible:outline-none aria-invalid:border-destructive";
 
 function AccountPage() {
   const { business, zones } = useShopData(Route.useLoaderData());
   const { session, loading, signOut } = useAuth();
+  const cart = useCart();
   const saved = useSavedAddress();
   const savedAddress = saved.address;
 
@@ -70,10 +88,24 @@ function AccountPage() {
   }, [loaded, savedAddress]);
 
   const zone = zones.find((z) => z.id === zoneId) ?? null;
+  const cartCount = plateCount(Object.values(cart.items).map((quantity) => ({ quantity })));
+
+  const initials = (savedAddress?.name || session?.user.email || "")
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((p) => p[0]?.toUpperCase() ?? "")
+    .join("");
 
   async function submit(event: FormEvent) {
     event.preventDefault();
-    const parsed = checkoutSchema.safeParse({ name, phone, zoneId: zone?.id ?? "", address, landmark });
+    const parsed = checkoutSchema.safeParse({
+      name,
+      phone,
+      zoneId: zone?.id ?? "",
+      address,
+      landmark,
+    });
     if (!parsed.success) {
       const next: Partial<Record<Field, string>> = {};
       for (const issue of parsed.error.issues) {
@@ -88,89 +120,227 @@ function AccountPage() {
     try {
       await saved.save(parsed.data);
       setLoaded(true);
-      toast.success("Address saved");
+      toast.success("Delivery address saved");
     } catch {
-      toast.error("Saved on this phone, but we couldn't save it to your account. Please try again.");
+      toast.error(
+        "Saved on this phone, but we couldn't save it to your account. Please try again.",
+      );
     } finally {
       setBusy(false);
     }
   }
 
   return (
-    <div className="min-h-screen bg-background pb-10">
-      <PageHeader title="My address" />
-      <PageBody className="space-y-6">
-        <p className="text-sm text-muted-foreground">
-          Save where you usually want your food delivered. We'll fill it in at checkout, and you can still change it
-          when you're somewhere else.
-        </p>
+    <div className="min-h-screen bg-background pb-28 md:pb-14">
+      <PageHeader title="Account" subtitle="Your profile & saved address" />
 
-        <form onSubmit={(e) => void submit(e)} noValidate className="space-y-5">
-          <Row id="name" label="Your name" error={errors.name}>
-            <input id="name" autoComplete="name" maxLength={100} value={name} onChange={(e) => setName(e.target.value)} aria-invalid={Boolean(errors.name)} className={inputClass} />
-          </Row>
-          <Row id="phone" label="Phone number" error={errors.phone}>
-            <input id="phone" type="tel" inputMode="tel" autoComplete="tel" placeholder="0803 000 0000" maxLength={20} value={phone} onChange={(e) => setPhone(e.target.value)} aria-invalid={Boolean(errors.phone)} className={inputClass} />
-          </Row>
-          <Row id="zone" label="Delivery zone" error={errors.zoneId}>
-            <ZoneSelect zones={zones} value={zone?.id ?? null} onChange={setZoneId} baseFee={business.base_delivery_fee} invalid={Boolean(errors.zoneId)} />
-          </Row>
-          <Row id="address" label="Street address" error={errors.address}>
-            <input id="address" autoComplete="street-address" maxLength={300} value={address} onChange={(e) => setAddress(e.target.value)} aria-invalid={Boolean(errors.address)} className={inputClass} />
-          </Row>
-          <Row id="landmark" label="Landmark" error={errors.landmark}>
-            <input id="landmark" maxLength={200} value={landmark} onChange={(e) => setLandmark(e.target.value)} aria-invalid={Boolean(errors.landmark)} className={inputClass} />
-          </Row>
-          <button
-            type="submit"
-            disabled={busy}
-            className="flex h-14 w-full items-center justify-center rounded-full bg-primary px-6 text-base font-bold text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-60"
-          >
-            {busy ? "Saving…" : "Save address"}
-          </button>
-        </form>
+      <PageBody className="space-y-5">
+        {/* Profile Hero Card (BayFi-inspired clean avatar + identity card) */}
+        <section className="rounded-3xl border border-border bg-card p-6 text-center shadow-card">
+          <div className="mx-auto flex size-16 items-center justify-center rounded-full bg-charcoal font-display text-xl font-bold text-charcoal-foreground shadow-card">
+            {initials ? initials : <UserRound className="size-7" aria-hidden="true" />}
+          </div>
+          <h2 className="mt-3.5 font-display text-2xl font-semibold text-foreground">
+            {savedAddress?.name?.trim() || (session ? "Welcome back" : "Guest diner")}
+          </h2>
+          <p className="mt-1 text-sm text-muted-foreground">
+            {session
+              ? session.user.email
+              : "Ordering works without an account. Sign in anytime to sync across phones."}
+          </p>
 
-        {loading ? null : session ? (
-          <section className="rounded-2xl border border-border bg-card p-4 text-sm">
-            <p className="font-semibold">Signed in as {session.user.email}</p>
-            <p className="mt-1 text-muted-foreground">Your address and orders follow you on any phone.</p>
-            <button
-              type="button"
-              onClick={() => void signOut()}
-              className="mt-3 inline-flex h-10 items-center rounded-full border border-border px-4 text-sm font-semibold hover:bg-accent"
-            >
-              Sign out
-            </button>
-          </section>
-        ) : (
-          <section className="rounded-2xl bg-accent p-4 text-sm">
-            <p className="font-semibold">Use more than one phone?</p>
-            <p className="mt-1 text-muted-foreground">
-              Without an account, your address and orders are remembered on this phone only.
+          {!loading ? (
+            <div className="mt-4 flex justify-center">
+              {session ? (
+                <button
+                  type="button"
+                  onClick={() => void signOut()}
+                  className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-full border border-border bg-background px-5 text-xs font-semibold text-foreground transition-colors hover:bg-muted"
+                >
+                  <LogOut className="size-3.5" aria-hidden="true" />
+                  Sign out
+                </button>
+              ) : (
+                <Link
+                  to="/auth"
+                  search={{ from: "account" }}
+                  className="inline-flex h-10 items-center gap-2 rounded-full bg-charcoal px-6 text-xs font-semibold text-charcoal-foreground transition-colors hover:bg-primary"
+                >
+                  Sign in or create account
+                </Link>
+              )}
+            </div>
+          ) : null}
+        </section>
+
+        {/* Quick Links list card */}
+        <section className="overflow-hidden rounded-2xl border border-border bg-card shadow-card">
+          <ul className="divide-y divide-border/70">
+            <li>
+              <Link
+                to="/orders"
+                className="flex items-center justify-between gap-3 px-5 py-4 transition-colors hover:bg-muted/50"
+              >
+                <span className="flex items-center gap-3.5">
+                  <span className="flex size-10 items-center justify-center rounded-full bg-tint-oat text-foreground">
+                    <ClipboardList className="size-4.5" aria-hidden="true" />
+                  </span>
+                  <span>
+                    <span className="block text-sm font-semibold text-foreground">Your orders</span>
+                    <span className="block text-xs text-muted-foreground">
+                      Track live deliveries and past orders
+                    </span>
+                  </span>
+                </span>
+                <ChevronRight className="size-4 text-muted-foreground" aria-hidden="true" />
+              </Link>
+            </li>
+            <li>
+              <Link
+                to="/"
+                className="flex items-center justify-between gap-3 px-5 py-4 transition-colors hover:bg-muted/50"
+              >
+                <span className="flex items-center gap-3.5">
+                  <span className="flex size-10 items-center justify-center rounded-full bg-tint-peach text-primary">
+                    <UtensilsCrossed className="size-4.5" aria-hidden="true" />
+                  </span>
+                  <span>
+                    <span className="block text-sm font-semibold text-foreground">
+                      Today's menu
+                    </span>
+                    <span className="block text-xs text-muted-foreground">
+                      Browse freshly prepared meals
+                    </span>
+                  </span>
+                </span>
+                <ChevronRight className="size-4 text-muted-foreground" aria-hidden="true" />
+              </Link>
+            </li>
+          </ul>
+        </section>
+
+        {/* Saved Delivery Address form */}
+        <section className="overflow-hidden rounded-2xl border border-border bg-card shadow-card">
+          <div className="flex items-center gap-2.5 border-b border-border/70 bg-tint-oat/35 px-5 py-3.5">
+            <MapPin className="size-4 text-primary" aria-hidden="true" />
+            <div>
+              <h2 className="font-sans text-sm font-bold text-foreground">
+                Saved delivery address
+              </h2>
+            </div>
+          </div>
+
+          <form onSubmit={(e) => void submit(e)} noValidate className="space-y-4 p-5">
+            <p className="text-xs leading-relaxed text-muted-foreground">
+              We'll automatically fill these details at checkout so ordering is faster next time.
             </p>
-            <Link
-              to="/auth"
-              search={{ from: "account" }}
-              className="mt-3 inline-flex h-10 items-center rounded-full border border-orange bg-background px-4 text-sm font-semibold hover:bg-accent"
-            >
-              Sign in or create an account
-            </Link>
-          </section>
-        )}
+
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Row id="name" label="Full name" error={errors.name}>
+                <input
+                  id="name"
+                  autoComplete="name"
+                  maxLength={100}
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  aria-invalid={Boolean(errors.name)}
+                  className={inputClass}
+                />
+              </Row>
+              <Row id="phone" label="Phone number" error={errors.phone}>
+                <input
+                  id="phone"
+                  type="tel"
+                  inputMode="tel"
+                  autoComplete="tel"
+                  placeholder="0803 000 0000"
+                  maxLength={20}
+                  value={phone}
+                  onChange={(e) => setPhone(e.target.value)}
+                  aria-invalid={Boolean(errors.phone)}
+                  className={inputClass}
+                />
+              </Row>
+            </div>
+
+            <Row id="zone" label="Delivery zone" error={errors.zoneId}>
+              <ZoneSelect
+                zones={zones}
+                value={zone?.id ?? null}
+                onChange={setZoneId}
+                baseFee={business.base_delivery_fee}
+                invalid={Boolean(errors.zoneId)}
+              />
+            </Row>
+
+            <Row id="address" label="Street address" error={errors.address}>
+              <input
+                id="address"
+                autoComplete="street-address"
+                maxLength={300}
+                value={address}
+                onChange={(e) => setAddress(e.target.value)}
+                aria-invalid={Boolean(errors.address)}
+                className={inputClass}
+              />
+            </Row>
+
+            <Row id="landmark" label="Landmark" error={errors.landmark}>
+              <input
+                id="landmark"
+                maxLength={200}
+                value={landmark}
+                onChange={(e) => setLandmark(e.target.value)}
+                aria-invalid={Boolean(errors.landmark)}
+                className={inputClass}
+              />
+            </Row>
+
+            <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
+              <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                <ShieldCheck className="size-3.5 text-success" aria-hidden="true" />
+                {session ? "Synced to your account" : "Stored privately on this phone"}
+              </p>
+              <button
+                type="submit"
+                disabled={busy}
+                className="inline-flex h-12 w-full cursor-pointer items-center justify-center rounded-full bg-primary px-7 text-sm font-semibold text-primary-foreground shadow-card transition-colors hover:bg-primary/90 disabled:opacity-60 sm:w-auto"
+              >
+                {busy ? "Saving…" : "Save address"}
+              </button>
+            </div>
+          </form>
+        </section>
       </PageBody>
+
+      <MobileBottomNav active="account" cartCount={cartCount} />
     </div>
   );
 }
 
-function Row({ id, label, error, children }: { id: string; label: string; error: string | undefined; children: React.ReactNode }) {
+function Row({
+  id,
+  label,
+  error,
+  children,
+}: {
+  id: string;
+  label: string;
+  error: string | undefined;
+  children: React.ReactNode;
+}) {
   return (
     <div>
-      <label htmlFor={id} className="mb-1.5 block text-sm font-semibold">
+      <label htmlFor={id} className="mb-1.5 block text-xs font-semibold text-foreground/80">
         {label}
       </label>
       {children}
       {error ? (
-        <p role="alert" className="mt-1.5 text-sm font-medium text-destructive">
+        <p
+          role="alert"
+          className="mt-1.5 flex items-center gap-1 text-xs font-medium text-destructive"
+        >
+          <AlertTriangle className="size-3.5 shrink-0" aria-hidden="true" />
           {error}
         </p>
       ) : null}

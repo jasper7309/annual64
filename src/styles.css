@@ -11,24 +11,6 @@
 
 @custom-variant dark (&:is(.dark *));
 
-/*
- * Design system definition.
- *
- * The design lives in this file: oklch color tokens on the shadcn variables
- * (--background, --foreground, --primary, --secondary, --muted, --accent, ...) plus
- * new tokens as needed, font tokens, and custom styles and animations.
- *
- * The @theme inline block maps CSS custom properties to Tailwind utility
- * classes (e.g. --color-primary -> bg-primary, text-primary).
- *
- * The :root and .dark blocks define the actual color values using oklch.
- * All colors MUST use oklch format.
- *
- * To add a new semantic color:
- * 1. Add the variable to :root (light value) and .dark (dark value)
- * 2. Register it in @theme inline as --color-<name>: var(--<name>)
- */
-
 @theme inline {
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
@@ -70,58 +52,101 @@
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-ring: var(--sidebar-ring);
+  --color-charcoal: var(--charcoal);
+  --color-charcoal-foreground: var(--charcoal-foreground);
   --color-orange: var(--orange);
-  --color-orange-foreground: var(--orange-foreground);
+  --color-tint-peach: var(--tint-peach);
+  --color-tint-oat: var(--tint-oat);
+  --color-tint-sage: var(--tint-sage);
   --color-success: var(--success);
   --color-success-foreground: var(--success-foreground);
   --color-whatsapp: var(--whatsapp);
-  --font-sans: "Figtree", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Figtree", ui-sans-serif, system-ui, -apple-system, sans-serif;
   --font-display: "Fraunces", ui-serif, Georgia, serif;
   --shadow-warm: var(--shadow-warm);
   --shadow-bar: var(--shadow-bar);
+  --shadow-card: var(--shadow-card);
+  --shadow-elevated: var(--shadow-elevated);
 }
 
 :root {
+  /* Spacing & radius */
   --radius: 0.875rem;
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.21 0.012 50);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.21 0.012 50);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.21 0.012 50);
-  --primary: oklch(0.52 0.2 27);
-  --primary-foreground: oklch(1 0 0);
-  --secondary: oklch(0.965 0.006 60);
-  --secondary-foreground: oklch(0.21 0.012 50);
-  --muted: oklch(0.965 0.006 60);
-  --muted-foreground: oklch(0.47 0.015 50);
-  --accent: oklch(0.96 0.035 70);
-  --accent-foreground: oklch(0.21 0.012 50);
-  --destructive: oklch(0.55 0.22 27);
+
+  /* Core palette — warm ivory canvas, deep charcoal ink, refined burnt-orange accent */
+  --background: oklch(0.976 0.009 78);         /* warm ivory */
+  --foreground: oklch(0.19 0.015 48);          /* deep warm charcoal */
+  --card: oklch(0.996 0.003 80);               /* crisp ivory-white card */
+  --card-foreground: oklch(0.19 0.015 48);
+  --popover: oklch(0.996 0.003 80);
+  --popover-foreground: oklch(0.19 0.015 48);
+
+  /* Primary: refined burnt orange */
+  --primary: oklch(0.525 0.19 34);             /* rich burnt orange (AA contrast w/ white & ivory) */
+  --primary-foreground: oklch(0.995 0.003 80);
+
+  /* Secondary / Muted surfaces */
+  --secondary: oklch(0.946 0.011 72);          /* warm oat */
+  --secondary-foreground: oklch(0.19 0.015 48);
+  --muted: oklch(0.944 0.009 74);              /* warm stone */
+  --muted-foreground: oklch(0.45 0.015 52);    /* warm slate-grey */
+
+  /* Accent: subtle warm apricot wash for hover states */
+  --accent: oklch(0.946 0.028 66);
+  --accent-foreground: oklch(0.19 0.015 48);
+
+  /* Charcoal ink surface for primary pills & hero contrast */
+  --charcoal: oklch(0.205 0.014 48);
+  --charcoal-foreground: oklch(0.985 0.006 80);
+
+  /* Soft editorial card tints (inspired by modern food-commerce palettes) */
+  --tint-peach: oklch(0.948 0.024 62);
+  --tint-oat: oklch(0.948 0.016 84);
+  --tint-sage: oklch(0.942 0.022 135);
+
+  /* Destructive */
+  --destructive: oklch(0.51 0.205 26);
   --destructive-foreground: oklch(1 0 0);
-  --border: oklch(0.915 0.008 60);
-  --input: oklch(0.86 0.01 60);
-  --ring: oklch(0.72 0.18 55);
-  --orange: oklch(0.72 0.18 55);
-  --orange-foreground: oklch(0.2 0.02 50);
-  --success: oklch(0.52 0.13 150);
+
+  /* Borders & inputs */
+  --border: oklch(0.902 0.011 70);             /* subtle warm hairline */
+  --input: oklch(0.872 0.013 68);              /* crisp input border */
+  --ring: oklch(0.58 0.18 38);                 /* burnt-orange focus ring */
+
+  /* Warm amber-orange highlight */
+  --orange: oklch(0.68 0.175 48);
+  --orange-foreground: oklch(0.19 0.015 48);
+
+  /* Semantic */
+  --success: oklch(0.48 0.135 152);
   --success-foreground: oklch(1 0 0);
-  --whatsapp: oklch(0.62 0.17 150);
-  --chart-1: oklch(0.52 0.2 27);
-  --chart-2: oklch(0.72 0.18 55);
-  --chart-3: oklch(0.21 0.012 50);
-  --chart-4: oklch(0.52 0.13 150);
-  --chart-5: oklch(0.82 0.12 70);
-  --sidebar: oklch(1 0 0);
-  --sidebar-foreground: oklch(0.21 0.012 50);
-  --sidebar-primary: oklch(0.72 0.18 55);
-  --sidebar-primary-foreground: oklch(0.2 0.02 50);
-  --sidebar-accent: oklch(0.96 0.035 70);
-  --sidebar-accent-foreground: oklch(0.21 0.012 50);
-  --sidebar-border: oklch(0.915 0.008 60);
-  --sidebar-ring: oklch(0.72 0.18 55);
-  --shadow-warm: 0 10px 30px -14px color-mix(in oklab, var(--foreground) 30%, transparent);
-  --shadow-bar: 0 -8px 30px -12px color-mix(in oklab, var(--foreground) 25%, transparent);
+  --whatsapp: oklch(0.56 0.165 152);
+
+  /* Charts */
+  --chart-1: oklch(0.525 0.19 34);
+  --chart-2: oklch(0.68 0.175 48);
+  --chart-3: oklch(0.205 0.014 48);
+  --chart-4: oklch(0.48 0.135 152);
+  --chart-5: oklch(0.79 0.105 74);
+
+  /* Sidebar (admin) */
+  --sidebar: oklch(0.992 0.004 80);
+  --sidebar-foreground: oklch(0.19 0.015 48);
+  --sidebar-primary: oklch(0.525 0.19 34);
+  --sidebar-primary-foreground: oklch(0.995 0.003 80);
+  --sidebar-accent: oklch(0.946 0.028 66);
+  --sidebar-accent-foreground: oklch(0.19 0.015 48);
+  --sidebar-border: oklch(0.902 0.011 70);
+  --sidebar-ring: oklch(0.58 0.18 38);
+
+  /* Shadows — restrained, warm-tinted depth */
+  --shadow-card: 0 1px 2px 0 color-mix(in oklab, var(--foreground) 5%, transparent),
+                 0 1px 3px 0 color-mix(in oklab, var(--foreground) 4%, transparent);
+  --shadow-warm: 0 4px 16px -4px color-mix(in oklab, var(--foreground) 9%, transparent),
+                 0 1px 3px -1px color-mix(in oklab, var(--foreground) 5%, transparent);
+  --shadow-bar: 0 -6px 24px -10px color-mix(in oklab, var(--foreground) 14%, transparent);
+  --shadow-elevated: 0 12px 32px -10px color-mix(in oklab, var(--foreground) 18%, transparent),
+                     0 2px 8px -2px color-mix(in oklab, var(--foreground) 8%, transparent);
 }
 
 @layer base {
@@ -129,25 +154,59 @@
     border-color: var(--color-border);
   }
 
+  html {
+    scroll-behavior: smooth;
+    background-color: var(--color-background);
+    overflow-x: clip;
+  }
+
   body {
     background-color: var(--color-background);
     color: var(--color-foreground);
     font-family: var(--font-sans);
     -webkit-tap-highlight-color: transparent;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    overflow-x: clip;
   }
 
   h1,
   h2,
   h3 {
     font-family: var(--font-display);
-    letter-spacing: -0.01em;
+    letter-spacing: -0.02em;
+  }
+
+  /* Clear, accessible focus indicators */
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
   }
 }
 
+/* ─── Hide scrollbars on horizontal category strips ─────────── */
+@utility no-scrollbar {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+/* ─── Safe area inset (iPhone notch / home bar) ─────────────── */
+@utility pb-safe {
+  padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+}
+
+@utility mb-safe {
+  margin-bottom: env(safe-area-inset-bottom);
+}
+
+/* ─── New order alert animation (<= 1.25 flashes/sec, safe) ─── */
 @keyframes new-order-flash {
   0%,
   100% {
     background-color: var(--primary);
+    color: var(--primary-foreground);
   }
   50% {
     background-color: var(--orange);
@@ -156,13 +215,90 @@
 }
 
 @utility animate-new-order {
-  animation: new-order-flash 0.9s ease-in-out infinite;
-  @media (prefers-reduced-motion: reduce) {
-    animation: none;
+  @media (prefers-reduced-motion: no-preference) {
+    animation: new-order-flash 1.2s ease-in-out infinite;
   }
 }
 
-@utility pb-safe {
-  padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+/* ─── Subtle active pulse dot (status indicators) ───────────── */
+@keyframes subtle-pulse {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.55;
+    transform: scale(1.25);
+  }
 }
 
+@utility animate-subtle-pulse {
+  @media (prefers-reduced-motion: no-preference) {
+    animation: subtle-pulse 2s ease-in-out infinite;
+  }
+}
+
+/* ─── Skeleton shimmer ──────────────────────────────────────── */
+@keyframes shimmer {
+  from {
+    background-position: 200% 0;
+  }
+  to {
+    background-position: -200% 0;
+  }
+}
+
+@utility skeleton {
+  background: var(--muted);
+  @media (prefers-reduced-motion: no-preference) {
+    background: linear-gradient(
+      90deg,
+      var(--muted) 25%,
+      color-mix(in oklab, var(--muted) 55%, var(--card)) 50%,
+      var(--muted) 75%
+    );
+    background-size: 200% 100%;
+    animation: shimmer 1.6s ease-in-out infinite;
+  }
+}
+
+/* ─── Restrained entrance animation (respects reduced motion) ─ */
+@keyframes fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@utility animate-fade-up {
+  @media (prefers-reduced-motion: no-preference) {
+    animation: fade-up 0.35s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+}
+
+/* ─── Line-clamp utilities ──────────────────────────────────── */
+@utility line-clamp-1 {
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 1;
+}
+
+@utility line-clamp-2 {
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+@utility line-clamp-3 {
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}

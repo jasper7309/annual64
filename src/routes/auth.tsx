@@ -1,8 +1,10 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { AlertTriangle, ArrowLeft } from "lucide-react";
 import { z } from "zod";
 
 import { ProviderButtons } from "@/components/provider-buttons";
+import { BrandMark } from "@/components/shop/brand-mark";
 import { useAuth } from "@/hooks/use-auth";
 import { lovable } from "@/integrations/lovable/index";
 import { supabase } from "@/integrations/supabase/client";
@@ -12,10 +14,13 @@ export const Route = createFileRoute("/auth")({
     search["from"] === "account" ? { from: "account" } : {},
   head: () => ({
     meta: [
-      { title: "Staff sign in — ANNUAL 64" },
-      { name: "description", content: "Sign in to manage ANNUAL 64 orders, the menu and delivery settings." },
-      { property: "og:title", content: "Staff sign in — ANNUAL 64" },
-      { property: "og:description", content: "Sign in to manage ANNUAL 64 orders, the menu and delivery settings." },
+      { title: "Sign in — ANNUAL 64" },
+      {
+        name: "description",
+        content: "Sign in to manage ANNUAL 64 orders, your saved address, or restaurant settings.",
+      },
+      { property: "og:title", content: "Sign in — ANNUAL 64" },
+      { property: "og:description", content: "Sign in to your ANNUAL 64 account." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
       { name: "robots", content: "noindex" },
@@ -31,7 +36,7 @@ const credentials = z.object({
 });
 
 const inputClass =
-  "h-12 w-full rounded-xl border border-input bg-background px-3 text-base focus-visible:ring-3 focus-visible:ring-ring focus-visible:outline-hidden";
+  "h-12 w-full rounded-xl border border-input bg-background px-3.5 text-sm text-foreground transition-colors hover:border-foreground/30 focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/20 focus-visible:outline-none";
 
 function AuthPage() {
   const { session, loading } = useAuth();
@@ -80,11 +85,15 @@ function AuthPage() {
     }
     const { data, error: failed } = await supabase.auth.signUp({
       ...parsed.data,
-      options: { emailRedirectTo: customer ? `${window.location.origin}/account` : window.location.origin },
+      options: {
+        emailRedirectTo: customer ? `${window.location.origin}/account` : window.location.origin,
+      },
     });
     setBusy(false);
     if (failed) return setError("We couldn't create that account. Try signing in instead.");
-    if (!data.session) setNotice("Check your email and open the link to confirm your account, then sign in here.");
+    if (!data.session) {
+      setNotice("Check your email and open the link to confirm your account, then sign in here.");
+    }
   }
 
   async function withProvider(provider: "google") {
@@ -99,41 +108,55 @@ function AuthPage() {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background px-4 py-10">
-      <div className="w-full max-w-sm">
-        <p className="text-center font-display text-3xl font-bold text-primary">ANNUAL 64</p>
-        <h1 className="mt-2 text-center text-xl font-bold">
+    <div className="flex min-h-screen flex-col items-center justify-center bg-background px-4 py-10">
+      <div className="w-full max-w-md rounded-3xl border border-border bg-card p-6 shadow-card sm:p-8">
+        <div className="flex justify-center">
+          <BrandMark size="lg" showText={false} />
+        </div>
+        <h1 className="mt-4 text-center font-display text-2xl font-semibold text-foreground">
           {mode === "forgot"
             ? "Reset your password"
             : customer
-              ? mode === "sign-in" ? "Sign in" : "Create your account"
-              : mode === "sign-in" ? "Staff sign in" : "Create your staff account"}
+              ? mode === "sign-in"
+                ? "Sign in to ANNUAL 64"
+                : "Create your account"
+              : mode === "sign-in"
+                ? "Staff sign in"
+                : "Create staff account"}
         </h1>
-        <p className="mt-1 text-center text-sm text-muted-foreground">
+        <p className="mt-1.5 text-center text-sm text-muted-foreground">
           {mode === "forgot"
             ? "Enter your email and we'll send a link to set a new password."
             : customer
-              ? "Keep your saved address and your orders on any phone."
-              : "Only emails added by the manager can open the dashboard."}
+              ? "Keep your saved address and order history across any device."
+              : "Only emails added by the manager can open the operations dashboard."}
         </p>
 
         <form onSubmit={submit} noValidate className="mt-6 space-y-4">
           <div>
-            <label htmlFor="email" className="mb-1.5 block text-sm font-semibold">
-              Email
+            <label
+              htmlFor="email"
+              className="mb-1.5 block text-xs font-semibold text-foreground/80"
+            >
+              Email address
             </label>
             <input
               id="email"
               type="email"
               autoComplete="email"
+              placeholder="you@example.com"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               className={inputClass}
             />
           </div>
+
           {mode !== "forgot" ? (
             <div>
-              <label htmlFor="password" className="mb-1.5 block text-sm font-semibold">
+              <label
+                htmlFor="password"
+                className="mb-1.5 block text-xs font-semibold text-foreground/80"
+              >
                 Password
               </label>
               <input
@@ -146,22 +169,37 @@ function AuthPage() {
               />
             </div>
           ) : null}
+
           {error ? (
-            <p role="alert" className="text-sm font-medium text-destructive">
+            <p
+              role="alert"
+              className="flex items-start gap-2 rounded-xl border border-destructive/25 bg-destructive/8 p-3 text-xs font-medium text-destructive"
+            >
+              <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
               {error}
             </p>
           ) : null}
           {notice ? (
-            <p role="status" className="rounded-xl bg-accent p-3 text-sm font-medium">
+            <p
+              role="status"
+              className="rounded-xl border border-border bg-tint-oat/70 p-3 text-xs font-medium text-foreground"
+            >
               {notice}
             </p>
           ) : null}
+
           <button
             type="submit"
             disabled={busy}
-            className="flex h-12 w-full items-center justify-center rounded-xl bg-primary text-base font-bold text-primary-foreground hover:bg-primary/90 disabled:opacity-60"
+            className="flex h-12 w-full cursor-pointer items-center justify-center rounded-full bg-primary text-sm font-semibold text-primary-foreground shadow-card transition-colors hover:bg-primary/90 disabled:opacity-60"
           >
-            {busy ? "Please wait…" : mode === "sign-in" ? "Sign in" : mode === "sign-up" ? "Create account" : "Send reset link"}
+            {busy
+              ? "Please wait…"
+              : mode === "sign-in"
+                ? "Sign in"
+                : mode === "sign-up"
+                  ? "Create account"
+                  : "Send reset link"}
           </button>
         </form>
 
@@ -176,31 +214,46 @@ function AuthPage() {
           </>
         ) : null}
 
-        <div className="mt-6 space-y-2 text-center text-sm">
+        <div className="mt-6 space-y-2.5 text-center text-xs">
           {mode === "sign-in" ? (
             <>
-              <button type="button" onClick={() => setMode("forgot")} className="font-semibold text-primary underline underline-offset-4">
+              <button
+                type="button"
+                onClick={() => setMode("forgot")}
+                className="cursor-pointer font-semibold text-primary underline underline-offset-4"
+              >
                 Forgot password?
               </button>
-              <p>
+              <p className="text-muted-foreground">
                 {customer ? "New here?" : "New staff member?"}{" "}
-                <button type="button" onClick={() => setMode("sign-up")} className="font-semibold text-primary underline underline-offset-4">
+                <button
+                  type="button"
+                  onClick={() => setMode("sign-up")}
+                  className="cursor-pointer font-semibold text-foreground underline underline-offset-4 hover:text-primary"
+                >
                   Create an account
                 </button>
               </p>
             </>
           ) : (
-            <button type="button" onClick={() => setMode("sign-in")} className="font-semibold text-primary underline underline-offset-4">
+            <button
+              type="button"
+              onClick={() => setMode("sign-in")}
+              className="cursor-pointer font-semibold text-primary underline underline-offset-4"
+            >
               Back to sign in
             </button>
           )}
-          <p>
-            <Link to="/" className="text-muted-foreground underline underline-offset-4">
-              Back to the menu
-            </Link>
-          </p>
         </div>
       </div>
+
+      <Link
+        to="/"
+        className="mt-5 inline-flex items-center gap-1.5 text-xs font-semibold text-muted-foreground transition-colors hover:text-foreground"
+      >
+        <ArrowLeft className="size-3.5" aria-hidden="true" />
+        Back to menu
+      </Link>
     </div>
   );
 }

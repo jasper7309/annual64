@@ -1,12 +1,25 @@
 import { createFileRoute, Link, useRouter, type ErrorComponentProps } from "@tanstack/react-router";
-import { Trash2 } from "lucide-react";
+import {
+  AlertTriangle,
+  ArrowLeft,
+  ArrowRight,
+  ShoppingBag,
+  Trash2,
+  UtensilsCrossed,
+} from "lucide-react";
 
 import { OrderSummary, ZoneSelect } from "@/components/shop/order-summary";
 import { QuantityStepper } from "@/components/shop/quantity-stepper";
-import { ClosedNotice, LoadFailed, PageBody, PageHeader, WhatsAppButton } from "@/components/shop/shop-shell";
+import {
+  ClosedNotice,
+  LoadFailed,
+  PageBody,
+  PageHeader,
+  WhatsAppButton,
+} from "@/components/shop/shop-shell";
 import { useCart } from "@/hooks/use-cart";
 import { useShopData, useShopState } from "@/hooks/use-shop";
-import { cartSubtotal, formatNaira } from "@/lib/ordering";
+import { cartSubtotal, formatNaira, plateCount } from "@/lib/ordering";
 import { loadShop } from "@/lib/shop-queries";
 
 export const Route = createFileRoute("/cart")({
@@ -14,9 +27,15 @@ export const Route = createFileRoute("/cart")({
   head: () => ({
     meta: [
       { title: "Your cart — ANNUAL 64" },
-      { name: "description", content: "Review your plates, delivery fee and total before checkout." },
+      {
+        name: "description",
+        content: "Review your plates, delivery fee and total before checkout.",
+      },
       { property: "og:title", content: "Your cart — ANNUAL 64" },
-      { property: "og:description", content: "Review your plates, delivery fee and total before checkout." },
+      {
+        property: "og:description",
+        content: "Review your plates, delivery fee and total before checkout.",
+      },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
       { name: "robots", content: "noindex" },
@@ -51,108 +70,222 @@ function CartPage() {
     return dish ? [{ ...dish, quantity: cart.items[id] ?? 0 }] : [];
   });
   const goneCount = ids.length - lines.length;
+  const plates = plateCount(lines);
   const subtotal = cartSubtotal(lines);
   const zone = zones.find((z) => z.id === cart.zoneId) ?? null;
   const closed = state !== null && state !== "open";
+  const grandTotal = subtotal + (zone ? business.base_delivery_fee + zone.extra_fee : 0);
 
   return (
-    <div className="min-h-screen bg-background pb-28">
-      <PageHeader title="Your cart" />
-      <PageBody className="space-y-5">
+    <div className="min-h-screen bg-background pb-32 lg:pb-14">
+      <PageHeader
+        title="Your cart"
+        subtitle={
+          plates > 0 ? `${plates} ${plates === 1 ? "plate" : "plates"} selected` : undefined
+        }
+        wide
+      />
+
+      <PageBody wide className="space-y-5">
         <ClosedNotice business={business} state={state} />
 
+        {/* Unavailable dishes warning */}
         {goneCount > 0 ? (
-          <div role="status" className="rounded-2xl border border-orange bg-accent p-4 text-sm">
-            <p className="font-semibold">
-              {goneCount === 1 ? "One dish in your cart is" : `${goneCount} dishes in your cart are`} no longer
-              available today.
-            </p>
+          <div
+            role="status"
+            className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-orange/40 bg-orange/10 p-4"
+          >
+            <div className="flex items-start gap-3">
+              <AlertTriangle className="mt-0.5 size-5 shrink-0 text-primary" aria-hidden="true" />
+              <p className="text-sm font-medium text-foreground">
+                {goneCount === 1
+                  ? "One dish in your cart is"
+                  : `${goneCount} dishes in your cart are`}{" "}
+                no longer available today.
+              </p>
+            </div>
             <button
               type="button"
               onClick={() => cart.keepOnly(new Set(lines.map((l) => l.id)))}
-              className="mt-2 font-semibold text-primary underline underline-offset-4"
+              className="inline-flex h-9 cursor-pointer items-center rounded-full bg-charcoal px-4 text-xs font-semibold text-charcoal-foreground transition-colors hover:bg-primary"
             >
-              Remove from cart
+              Remove unavailable
             </button>
           </div>
         ) : null}
 
+        {/* Empty state */}
         {lines.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-border px-6 py-14 text-center">
-            <h2 className="text-xl font-bold">Your cart is empty</h2>
-            <p className="mt-2 text-sm text-muted-foreground">Pick a dish from today's menu to get started.</p>
+          <div className="animate-fade-up rounded-3xl border border-dashed border-border bg-card/70 px-6 py-20 text-center">
+            <div className="mx-auto flex size-16 items-center justify-center rounded-full bg-tint-oat text-muted-foreground">
+              <ShoppingBag className="size-7" aria-hidden="true" />
+            </div>
+            <h2 className="mt-5 font-display text-2xl font-semibold text-foreground">
+              Your cart is empty
+            </h2>
+            <p className="mx-auto mt-2 max-w-sm text-sm leading-relaxed text-muted-foreground">
+              Explore today's freshly prepared meals and bakery items to start your order.
+            </p>
             <Link
               to="/"
-              className="mt-5 inline-flex h-12 items-center rounded-full bg-primary px-6 text-sm font-bold text-primary-foreground"
+              className="mt-6 inline-flex h-12 items-center gap-2 rounded-full bg-charcoal px-7 text-sm font-semibold text-charcoal-foreground shadow-card transition-colors hover:bg-primary"
             >
-              See the menu
+              Browse the menu
+              <ArrowRight className="size-4" aria-hidden="true" />
             </Link>
           </div>
         ) : (
-          <>
-            <ul className="divide-y divide-border rounded-2xl border border-border bg-card">
-              {lines.map((line) => (
-                <li key={line.id} className="grid grid-cols-[auto_minmax(0,1fr)] gap-3 p-3">
-                  <div className="size-16 shrink-0 overflow-hidden rounded-xl bg-muted">
-                    {line.photo_url ? (
-                      <img src={line.photo_url} alt="" width={64} height={64} className="size-full object-cover" />
-                    ) : null}
-                  </div>
-                  <div className="min-w-0">
-                    <p className="text-sm leading-snug font-semibold">{line.name}</p>
-                    <p className="mt-0.5 text-xs text-muted-foreground">
-                      {formatNaira(line.price)} per plate · {line.quantity} {line.quantity === 1 ? "plate" : "plates"}
-                    </p>
-                    <div className="mt-2 flex items-center justify-between gap-2">
-                      <div className="flex items-center gap-1">
-                        <QuantityStepper
-                          quantity={line.quantity}
-                          onChange={(q) => cart.setQuantity(line.id, q)}
-                          label={line.name}
+          <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start">
+            {/* Left: cart items */}
+            <section aria-label="Cart items" className="space-y-3">
+              <ul className="divide-y divide-border overflow-hidden rounded-2xl border border-border bg-card shadow-card">
+                {lines.map((line) => (
+                  <li
+                    key={line.id}
+                    className="grid grid-cols-[4.75rem_minmax(0,1fr)] gap-3.5 p-4 sm:grid-cols-[5.5rem_minmax(0,1fr)] sm:gap-4"
+                  >
+                    {/* Thumbnail */}
+                    <div className="aspect-square overflow-hidden rounded-xl bg-tint-peach">
+                      {line.photo_url ? (
+                        <img
+                          src={line.photo_url}
+                          alt={line.name}
+                          width={88}
+                          height={88}
+                          className="size-full object-cover"
                         />
+                      ) : (
+                        <div className="flex size-full items-center justify-center">
+                          <UtensilsCrossed
+                            className="size-6 text-muted-foreground/30"
+                            aria-hidden="true"
+                          />
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Info + controls */}
+                    <div className="flex min-w-0 flex-col justify-between gap-2.5">
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="min-w-0">
+                          <h2 className="font-sans text-sm font-semibold leading-snug text-foreground sm:text-base">
+                            {line.name}
+                          </h2>
+                          <p className="mt-0.5 text-xs text-muted-foreground tabular-nums">
+                            {formatNaira(line.price)} each
+                          </p>
+                        </div>
                         <button
                           type="button"
                           onClick={() => cart.setQuantity(line.id, 0)}
                           aria-label={`Remove ${line.name}`}
-                          className="flex size-10 items-center justify-center rounded-full text-muted-foreground hover:bg-muted hover:text-destructive"
+                          className="flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive"
                         >
                           <Trash2 className="size-4" aria-hidden="true" />
                         </button>
                       </div>
-                      <p className="font-bold tabular-nums">{formatNaira(line.price * line.quantity)}</p>
+
+                      <div className="flex items-center justify-between gap-2">
+                        <QuantityStepper
+                          quantity={line.quantity}
+                          onChange={(q) => cart.setQuantity(line.id, q)}
+                          label={line.name}
+                          size="sm"
+                          variant="subtle"
+                        />
+                        <p className="text-sm font-bold tabular-nums text-foreground sm:text-base">
+                          {formatNaira(line.price * line.quantity)}
+                        </p>
+                      </div>
                     </div>
-                  </div>
-                </li>
-              ))}
-            </ul>
+                  </li>
+                ))}
+              </ul>
 
-            <div>
-              <label htmlFor="zone" className="mb-1.5 block text-sm font-semibold">
-                Delivery zone
-              </label>
-              <ZoneSelect zones={zones} value={zone?.id ?? null} onChange={cart.setZone} baseFee={business.base_delivery_fee} />
-            </div>
+              <Link
+                to="/"
+                className="inline-flex h-10 items-center gap-1.5 rounded-full px-3 text-sm font-semibold text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+              >
+                <ArrowLeft className="size-4" aria-hidden="true" />
+                Continue shopping
+              </Link>
+            </section>
 
-            <OrderSummary subtotal={subtotal} baseFee={business.base_delivery_fee} zone={zone} />
-          </>
+            {/* Right: delivery zone & order summary */}
+            <aside className="space-y-4 lg:sticky lg:top-24">
+              <div className="rounded-2xl border border-border bg-card p-5 shadow-card">
+                <label htmlFor="zone" className="mb-2 block text-sm font-semibold text-foreground">
+                  Delivery area
+                </label>
+                <ZoneSelect
+                  zones={zones}
+                  value={zone?.id ?? null}
+                  onChange={cart.setZone}
+                  baseFee={business.base_delivery_fee}
+                />
+                <p className="mt-2 text-xs text-muted-foreground">
+                  Choose your zone to calculate your exact delivery fee.
+                </p>
+              </div>
+
+              <OrderSummary subtotal={subtotal} baseFee={business.base_delivery_fee} zone={zone} />
+
+              {/* Desktop Checkout Button */}
+              <div className="hidden lg:block">
+                {closed ? (
+                  <p className="flex h-13 items-center justify-center rounded-full bg-muted text-sm font-semibold text-muted-foreground">
+                    Closed — ordering is paused
+                  </p>
+                ) : goneCount > 0 ? (
+                  <p className="flex h-13 items-center justify-center rounded-full bg-muted px-4 text-center text-sm font-semibold text-muted-foreground">
+                    Remove unavailable dishes first
+                  </p>
+                ) : (
+                  <Link
+                    to="/checkout"
+                    className="flex h-13 w-full items-center justify-between rounded-full bg-primary px-6 text-sm font-semibold text-primary-foreground shadow-elevated transition-all hover:bg-primary/90 active:scale-[0.98]"
+                  >
+                    <span>Proceed to checkout</span>
+                    <span className="flex items-center gap-1.5 font-bold tabular-nums">
+                      {formatNaira(grandTotal)}
+                      <ArrowRight className="size-4" aria-hidden="true" />
+                    </span>
+                  </Link>
+                )}
+              </div>
+            </aside>
+          </div>
         )}
       </PageBody>
 
-      <WhatsAppButton business={business} raised={lines.length > 0} />
+      <WhatsAppButton
+        business={business}
+        raised={lines.length > 0}
+        className="hidden md:inline-flex"
+      />
 
+      {/* Mobile sticky checkout CTA */}
       {lines.length > 0 ? (
-        <div className="pb-safe fixed inset-x-0 bottom-0 z-20 border-t border-border bg-background px-4 pt-3 shadow-bar">
-          <div className="mx-auto max-w-2xl">
-            {closed || goneCount > 0 ? (
-              <p className="flex h-14 items-center justify-center rounded-full bg-muted px-4 text-center text-sm font-semibold text-muted-foreground">
-                {closed ? "Closed — ordering is paused" : "Remove unavailable dishes to continue"}
+        <div className="pb-safe fixed inset-x-0 bottom-0 z-30 border-t border-border/80 bg-background/95 px-4 pt-3 shadow-bar backdrop-blur-md lg:hidden">
+          <div className="mx-auto max-w-3xl">
+            {closed ? (
+              <p className="flex h-13 items-center justify-center rounded-full bg-muted text-sm font-semibold text-muted-foreground">
+                Closed — ordering is paused
+              </p>
+            ) : goneCount > 0 ? (
+              <p className="flex h-13 items-center justify-center rounded-full bg-muted px-4 text-center text-sm font-semibold text-muted-foreground">
+                Remove unavailable dishes to continue
               </p>
             ) : (
               <Link
                 to="/checkout"
-                className="flex h-14 items-center justify-center rounded-full bg-primary px-6 text-base font-bold text-primary-foreground transition-colors hover:bg-primary/90"
+                className="flex h-13 items-center justify-between rounded-full bg-primary px-5 text-sm font-semibold text-primary-foreground shadow-elevated transition-all hover:bg-primary/90 active:scale-[0.98]"
               >
-                Continue to checkout
+                <span>Proceed to checkout</span>
+                <span className="flex items-center gap-1.5 font-bold tabular-nums">
+                  {formatNaira(grandTotal)}
+                  <ArrowRight className="size-4" aria-hidden="true" />
+                </span>
               </Link>
             )}
           </div>
